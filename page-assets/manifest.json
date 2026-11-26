@@ -7,7 +7,7 @@
       "beforeBytes": 9017412,
       "afterBytes": 6554,
       "originalSha256": "ecf98b37c3ae30075b3c2de542e53bc82d7e5c61d343cbec7c1bc59044722c59",
-      "sha256": "6667cc601eadf0be41f353f6b7edd4e3e1160bb22fe9b1a92b652fcdf67b30be"
+      "sha256": "98c163103166e6bd68c2688432426e8c6f89c0ed5de562f8228a86e3dafc6c28"
     },
     {
       "path": "卓睦鸟患管助手-患者端-交互原型.html",
@@ -28,7 +28,7 @@
       "beforeBytes": 537559,
       "afterBytes": 7893,
       "originalSha256": "37c4971c43288b11e38ba131141da043a436cdaabf71e783016fdc77f6dfa6e1",
-      "sha256": "9d00c69fd321e8d94d87df78a2ed54f5b0a76696264f361fda446b479f20bb1f"
+      "sha256": "3a63a83ccbca6ac6632dfd762237783e6c88cb46a31e5c7eb5a343a9d6f84583"
     }
   ],
   "assets": [
@@ -537,8 +537,8 @@
       "kind": "script",
       "attributes": " type=\"module\"",
       "path": "page-assets/scripts/platform-app-7.js",
-      "sha256": "2dd9579738f037297ef084e7d4d2f61d45c8292434cad90d8d70de088c4e98db",
-      "bytes": 301072,
+      "sha256": "3b6b88449f471badd27d860a8776de3eef793f6c28ac250adcc0de0f77805c2d",
+      "bytes": 303933,
       "originalSha256": "a7e0e63dbc131131d6d18f0c2cc8c8457382342c3da0cb76bf386f141cf30119"
     },
     {
@@ -547,8 +547,8 @@
       "kind": "style",
       "attributes": "",
       "path": "page-assets/styles/platform-base-8.css",
-      "sha256": "7342d4bf050c9dfa07478eaa7e5c1b719080f997e2160c8e459e23fc83e8106b",
-      "bytes": 156292,
+      "sha256": "dc5fb8259f56f0fc23676de3cf3019dc76db172179b80103269314ac3158aff6",
+      "bytes": 157089,
       "originalSha256": "7d75923fa259105a296a6c9020d81d95249a83451f9cecddd833415cea2247c1"
     },
     {
@@ -717,8 +717,8 @@
       "kind": "script",
       "attributes": "",
       "path": "page-assets/scripts/admin-app-3.js",
-      "sha256": "ba2e2f0f38329a782a63158215339e70908b4e969650cf823cadbf4e9d9a8da7",
-      "bytes": 250034,
+      "sha256": "ee7c0e50a92e2e39dfc257f321d52b3417bd6d14a7664e5545fa76fca27a524f",
+      "bytes": 249928,
       "originalSha256": "d123a66b57b4fb02b4bf53ab3856110d6087bfbd20149d8c364fa2438ff7dcbe"
     }
   ],
@@ -726,8 +726,8 @@
     "originalHtmlBytes": 36739955,
     "htmlBytes": 147717,
     "sharedAssetBytes": 12772695,
-    "externalCodeBytes": 2523126,
-    "totalBytes": 15443538,
+    "externalCodeBytes": 2526678,
+    "totalBytes": 15447090,
     "uniqueAssets": 44,
     "assetOccurrences": 101
   }

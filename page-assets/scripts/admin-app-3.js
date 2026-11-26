@@ -1005,7 +1005,6 @@
           <section><h2>服务设置</h2><dl class="bot-info-list"><div><dt>服务时段</dt><dd>${escapeHtml(bot.serviceTime)}</dd></div><div><dt>欢迎语</dt><dd>${escapeHtml(bot.opening)}</dd></div></dl></section>
           <section><h2>智能转人工</h2><div class="bot-readonly-setting"><div><strong>配置项</strong><strong>状态</strong><strong>说明</strong></div><div><span>转人工设置</span><span class="status${enabled ? " success" : ""}"><span class="status-dot"></span>${enabled ? "已启用" : "未启用"}</span><span>${enabled ? "开启后，会话转至医助处理" : "--"}</span></div></div><div class="bot-info-strip">${icon("message")}转人工会话默认由 Bot 关联项目的医助处理。</div></section>
           <section><h2>转人工配置详情</h2><div class="bot-transfer-detail"><div><h3>触发配置</h3><dl class="bot-info-list"><div><dt>触发时机</dt><dd>${enabled ? "关键词匹配：转人工、人工客服" : "--"}</dd></div></dl></div><div><h3>回复配置</h3><dl class="bot-info-list"><div><dt>默认回复</dt><dd>${enabled ? "已为您转接医助，请稍候。" : "--"}</dd></div><div><dt>回复模式</dt><dd>${enabled ? "转人工后不回复" : "--"}</dd></div></dl></div></div></section>
-          <section><h2>智能总结</h2><p>会话摘要：汇总用户诉求与关键信息</p></section>
         </div>`;
       }
 
