@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <title>医生工作台 · 卓睦鸟患管平台</title>
+  <link rel="stylesheet" href="./doctor-hub.css?v=4837e69559af">
+  <link rel="preload" as="image" href="./assets/doctor-hub-hero-slice.webp">
+  <script defer src="./shared/doctor-function-knowledge.js"></script>
+  <script defer src="./shared/doctor-hub-return.js"></script>
+  <script defer src="./doctor-hub.js?v=7b42d2367e88"></script>
+</head>
+<body data-page="directory">
+  <main id="hub">
+    <header class="page-title">
+      <h1>医生工作台</h1>
+    </header>
+    <section class="directory" aria-label="功能目录">
+      <div class="directory-intro">
+        <a id="open-assistant" class="assistant-entry" href="./doctor-hub-assistant.html" aria-labelledby="assistant-entry-title" aria-describedby="assistant-entry-description assistant-entry-action">
+          <div class="assistant-entry-copy">
+            <span id="patient-context" hidden></span>
+            <h2 id="assistant-entry-title">AI 助手</h2>
+            <p id="assistant-entry-description">用一句话找到需要的功能</p>
+            <span id="assistant-entry-action" class="assistant-entry-action">开始对话 <span aria-hidden="true">→</span></span>
+          </div>
+          <img class="assistant-art" src="./assets/doctor-hub-hero-slice.webp" alt="" width="852" height="444">
+        </a>
+        <div class="directory-surface">
+          <label class="directory-search">
+            <input id="feature-search" type="search" aria-label="搜索功能" placeholder="搜索功能">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+          </label>
+          <div class="category-tabs" id="categories" role="group" aria-label="功能分类"></div>
+        </div>
+      </div>
+      <div class="directory-results">
+        <div id="groups" class="features"></div>
+        <p id="directory-empty" class="empty" role="status" hidden>没有找到匹配的功能</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

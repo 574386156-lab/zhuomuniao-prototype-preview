@@ -24,7 +24,7 @@
           { label: "项目管理", icon: "fa-folder", children: [{ label: "项目信息", route: "projects" }] },
           { label: "用户管理", icon: "fa-user", children: [{ label: "医助账号管理", route: "accounts" }, { label: "医生用户管理", route: "doctors" }] },
           { label: "注册管理", icon: "fa-user-plus", children: [{ label: "患者注册场景码配置", route: "patient-scenes" }] },
-          { label: "患者管理", icon: "fa-hospital-user", children: [{ label: "患者档案", route: "patient-archives" }, { label: "标签管理", route: "tag-management" }] },
+          { label: "患者管理", icon: "fa-hospital-user", children: [{ label: "患者档案", route: "patient-archives" }, { label: "医生工作台", href: "./doctor-hub.html?host=web" }, { label: "标签管理", route: "tag-management" }] },
           { label: "会话管理", icon: "fa-comment-dots", children: [{ label: "聚合聊天", route: "aggregate-chat", openInNewWindow: true }, { label: "成员分配与接待管理", route: "member-assignment" }] },
           { label: "运营管理", icon: "fa-chart-column", children: [{ label: "素材管理", route: "materials" }, { label: "消息触达", route: "message-tasks" }, { label: "随访规则", route: "followup-rules" }, { label: "患者列表", route: "ops-patients" }] },
           { label: "Bot 管理", icon: "fa-robot", children: [{ label: "Bot 配置", route: "bot-config" }, { label: "智能体管理", route: "agent-admin", external: true }, { label: "智能体工作台（先不做）", route: "agent-management" }] }
@@ -271,10 +271,17 @@
           toast: ""
         };
         var archivePageParams = new URLSearchParams(window.location.search);
+        var scopedHubProfile = isHubProfileLocation();
+        document.documentElement.classList.toggle("ops-hub-profile", scopedHubProfile);
         var patientProfileStandalone = archivePageParams.get("standalone") === "patient-profile";
         var aiSummaryStandalone = archivePageParams.get("standalone") === "ai-summary";
         var quickRepliesStandalone = archivePageParams.get("standalone") === "quick-replies";
         var patientFollowupsStandalone = archivePageParams.get("standalone") === "patient-followups";
+        var patientHandoffStandalone = archivePageParams.get("standalone") === "patient-handoff";
+        var standaloneTool = patientProfileStandalone || aiSummaryStandalone || quickRepliesStandalone || patientFollowupsStandalone || patientHandoffStandalone;
+        var hubEntry = archivePageParams.get("from") === "doctor-hub";
+        var bindStandalonePatient = standaloneTool && (archivePageParams.has("pid") || hubEntry || patientHandoffStandalone);
+        var standalonePatient = null;
         var followupNavigationHint = "";
         var quickRepliesEmbedded = archivePageParams.get("embedded") === "1";
         var quickReplyNavigationHint = "", quickReplySendStatus = "";
@@ -300,11 +307,32 @@
           state.chatPatientBasic = chatPatientBasics[conversationKey||name] || (identity?inboxBasicDefaults(identity):{ name:name, gender:"男", phone:"138****5605", birthDate:name === "王德华" ? "1968-06-15" : "", height:"", diagnosis:"2型糖尿病" });
           state.chatPatientPhoneVisible = false;
         }
-        if (patientProfileStandalone || aiSummaryStandalone || quickRepliesStandalone || patientFollowupsStandalone) {
-          selectArchivePatient(archivePageParams.has("patient") ? archivePageParams.get("patient") : "王德华");
+        if (standaloneTool) {
+          selectArchivePatient(bindStandalonePatient ? "" : archivePageParams.has("patient") ? archivePageParams.get("patient") : "王德华");
           state.chatDoctorSelected = archivePageParams.has("doctor") ? archivePageParams.get("doctor") : "张医生";
           state.chatArchiveScene = archivePageParams.get("scene") || "慢病随访";
           state.chatWorkbenchTab = aiSummaryStandalone ? "AI小结" : quickRepliesStandalone ? "快捷回复" : patientFollowupsStandalone ? "患者跟进" : "患者档案";
+        }
+        function resolveStandalonePatient() {
+          var pid = (archivePageParams.get("pid") || "").trim();
+          var doctorId = archivePageParams.get("doctorId"), projectId = archivePageParams.get("projectId");
+          var doctor = window.SidebarConfig.catalog.doctors.find(function (row) {
+            return (doctorId === null ? row.name === state.chatDoctorSelected : row.id === doctorId)
+              && (projectId === null || row.projectId === projectId);
+          });
+          if (!doctor || !pid || archivePageParams.getAll("pid").some(function (id) { return id.trim() !== pid; })) return;
+          standalonePatient = getChatSourceData().find(function (row) { return row.type === "私聊" && row.patientId === pid; }) || null;
+          if (!standalonePatient) return;
+          state.chatDoctorSelected = doctor.name;
+          state.chatSelected = standalonePatient.name;
+          var actor = window.MyTodos.actor();
+          var contact = actor.doctorId === doctor.id && actor.projectId === doctor.projectId && window.MyTodos.list({patientId:pid, type:"followup"}).find(function (task) { return /^\d{11}$/.test(task.phone); });
+          var phone = contact ? contact.phone : "";
+          state.chatPatientBasic = {
+            name:standalonePatient.name, gender:standalonePatient.gender, birthDate:pid === "patient-demo-1" ? "1968-06-15" : "",
+            phone:phone ? phone.slice(0,3) + "****" + phone.slice(-4) : "未填写", fullPhone:phone,
+            diagnosis:pid === "patient-demo-1" ? "2型糖尿病" : "", height:""
+          };
         }
         if(archivePageParams.get("standalone")==="aggregate-chat"&&(archivePageParams.has("patient")||archivePageParams.has("doctor"))){
           selectArchivePatient(archivePageParams.has("patient")?archivePageParams.get("patient"):"王德华");
@@ -382,6 +410,9 @@
           });
         }
         function closeModal() {
+          if (state.modal && state.modal.type === "ops-patient-detail" && currentRoute() === "ops-patients") {
+            window.history.replaceState(null, "", "#ops-patients");
+          }
           if (state.modal && state.modal.type === 'material-groups') clearMaterialGroupHighlight(state.modal);
           var focusTarget = returnFocus;
           var healthModal=state.modal && state.modal.type.indexOf("health-")===0;
@@ -409,6 +440,7 @@
             var subnav = "";
             if (item.children && open) {
               subnav = '<div class="ops-subnav">' + item.children.map(function (child) {
+                if (child.href) return '<a href="' + escapeHtml(child.href) + '">' + escapeHtml(child.label) + '</a>';
                 var childActive = child.route === route || (route.indexOf("material-") === 0 && child.route === "materials") || (route === "message-task-create" && child.route === "message-tasks") || (route === "patient-archive-detail" && child.route === "patient-archives");
                 if (child.external) {
                   return '<button type="button" data-action="agent-admin" title="前往管理后台（原型演示）">' + escapeHtml(child.label) + icon("fa-arrow-up-right-from-square") + '</button>';
@@ -1051,13 +1083,17 @@
             renderHomeMetric("消息任务数", "5", "#0873c9", [["待执行", "1"], ["进行中", "1"], ["异常任务", "1"]]);
           var quickItems = [
             { title: "患者档案", desc: "集中查看患者基本资料、标签、诊断和随访信息。", meta: "患者总数", value: "20", color: "#0873c9", icon: "fa-address-card", route: "patient-archives" },
+            { title: "医生工作台", desc: "查找患者，查看待办、档案与 AI 小结。", meta: "当前医生", value: window.DoctorReception.actor().name, color: "#087f78", icon: "fa-user-doctor", href: "./doctor-hub.html?host=web" },
             { title: "聚合聊天", desc: "统一接待医生企微会话，快速跟进患者咨询。", meta: "当前会话", value: "6", color: "#5669c9", icon: "fa-comments", route: "aggregate-chat" },
             { title: "消息触达", desc: "创建并跟踪消息任务，掌握发送进度与触达结果。", meta: "任务总数", value: "5", color: "#159b8d", icon: "fa-comment-dots", route: "message-tasks" },
             { title: "标签管理", desc: "维护患者标签层级，支持筛选与运营应用。", meta: "标签数量", value: "14", color: "#7455df", icon: "fa-tags", route: "tag-management" },
             { title: "素材管理", desc: "统一管理文本、图片、网页等运营素材及分组。", meta: "公共素材总数", value: "350", color: "#df7a00", icon: "fa-folder-open", route: "materials" }
           ];
           var quick = quickItems.map(function (item) {
-            return '<article class="ops-home-quick" style="--quick-color:' + item.color + '"><span class="ops-home-quick-icon">' + icon(item.icon) + '</span><div class="ops-home-quick-copy"><h3>' + escapeHtml(item.title) + '</h3><p>' + escapeHtml(item.desc) + '</p><div class="ops-home-quick-footer"><span>' + escapeHtml(item.meta) + '：<b>' + escapeHtml(item.value) + '</b></span><button class="ops-button ops-button-primary" type="button" data-route="' + item.route + '"><span>进入</span>' + icon("fa-chevron-right") + '</button></div></div></article>';
+            var action = item.href
+              ? '<a class="ops-button ops-button-primary" aria-label="进入医生工作台" href="' + escapeHtml(item.href) + '"><span>进入</span>' + icon("fa-chevron-right") + '</a>'
+              : '<button class="ops-button ops-button-primary" type="button" data-route="' + item.route + '"><span>进入</span>' + icon("fa-chevron-right") + '</button>';
+            return '<article class="ops-home-quick" style="--quick-color:' + item.color + '"><span class="ops-home-quick-icon">' + icon(item.icon) + '</span><div class="ops-home-quick-copy"><h3>' + escapeHtml(item.title) + '</h3><p>' + escapeHtml(item.desc) + '</p><div class="ops-home-quick-footer"><span>' + escapeHtml(item.meta) + '：<b>' + escapeHtml(item.value) + '</b></span>' + action + '</div></div></article>';
           }).join("");
           var body = '<div class="ops-home-content"><header class="ops-home-greeting"><div><h1>下午好，管理员</h1><p>欢迎回到卓睦鸟患管后台</p></div><time>数据更新时间：2026-09-11 01:42</time></header><section class="ops-home-metrics" aria-label="数据概览">' + metrics + '</section><section class="ops-home-quick-grid">' + quick + '</section></div>';
           return '<section class="ops-page ops-home-page">' + body + '</section>';
@@ -1079,9 +1115,54 @@
 
         var PATIENT_AVATAR_IMAGE = "./page-assets/images/24d2d78933897c032d7dca4648519fb746df7209419e38da59d9c1c3198778ef.png";
 
+        // These two archives are linked to the same patient and doctor in the conversation fixtures.
+        var linkedArchivePatientIds = { "pa-1": "patient-demo-1", "pa-4": "patient-demo-4" };
+
+        function patientHubLink(context, detailHref, label, assistant) {
+          if (!context.patientId) return "";
+          var params = new URLSearchParams({ host: "web", pid: context.patientId });
+          if (context.projectId) params.set("projectId", context.projectId);
+          if (context.doctorId) params.set("doctorId", context.doctorId);
+          if (context.sceneName) params.set("scene", context.sceneName);
+          var page = assistant ? "doctor-hub-assistant.html" : "doctor-hub.html";
+          return '<a class="ops-link ops-patient-hub-link" href="./' + page + '?' + escapeHtml(params.toString()) +
+            '" data-doctor-hub-patient="' + escapeHtml(context.patientName || "") + '" data-patient-detail-href="' +
+            escapeHtml(detailHref || "") + '">' + escapeHtml(label || "医生工作台") + '</a>';
+        }
+
+        function hubRecordHref(pid, route, id) {
+          return location.pathname + "?from=doctor-hub&pid=" + encodeURIComponent(pid) +
+            "#" + route + "?id=" + encodeURIComponent(id) + "&hubProfile=1";
+        }
+
+        function recordHubLink(row, isOpsPatient, label, assistant) {
+          var archive = isOpsPatient
+            ? patientArchives.find(function (item) { return item.id === row.archiveId; })
+            : row;
+          var record = archive || row;
+          var ctx = window.ChatPatientArchive.context(null, record.doctor, record.scene);
+          if (ctx.project !== record.project) { ctx.projectId = ""; ctx.doctorId = ""; }
+          ctx.patientId = archive && linkedArchivePatientIds[archive.id] || record.id;
+          ctx.patientName = record.name === "--" ? "未填写姓名" : record.name;
+          var detailRoute = archive ? "patient-archive-detail" : "ops-patients";
+          return patientHubLink(ctx, hubRecordHref(ctx.patientId, detailRoute, record.id), label, assistant);
+        }
+
+        function rememberHubPatient(link) {
+          var params = new URL(link.href).searchParams;
+          var patient = {
+            id: params.get("pid"), name: link.getAttribute("data-doctor-hub-patient"),
+            scene: params.get("scene") || "", doctorId: params.get("doctorId") || "",
+            projectId: params.get("projectId") || "", detailHref: link.getAttribute("data-patient-detail-href") || ""
+          };
+          try { window.sessionStorage.setItem("doctor-hub.patient." + patient.id, JSON.stringify(patient)); }
+          catch (error) { /* The hub can still resolve known patient IDs from its fixtures. */ }
+        }
+
         function renderPatientArchiveCard(item) {
           var tags = item.tags.map(renderPatientTag).join("");
-          return '<button class="ops-patient-card" type="button" data-action="patient-detail" data-id="' + item.id + '"><img class="ops-patient-card-avatar" src="' + PATIENT_AVATAR_IMAGE + '" alt=""><span><span class="ops-patient-card-head"><strong>' + escapeHtml(item.name) + '</strong><span class="ops-patient-card-tags">' + tags + '</span></span><span class="ops-patient-card-sub">' + escapeHtml(item.gender) + '　' + item.age + '岁　|　' + escapeHtml(item.phone) + '</span><dl class="ops-patient-card-facts"><dt>诊断</dt><dd>' + escapeHtml(item.diagnosis) + '</dd><dt>所属项目</dt><dd>' + escapeHtml(item.project) + '</dd><dt>托管医生</dt><dd>' + escapeHtml(item.doctor) + '</dd><dt>场景名称</dt><dd>' + escapeHtml(item.scene) + '</dd></dl></span></button>';
+          var detail = '<button class="ops-patient-card-detail" type="button" data-action="patient-detail" data-id="' + item.id + '" aria-label="查看' + escapeHtml(item.name) + '的档案">' + escapeHtml(item.name) + '</button>';
+          return '<article class="ops-patient-card"><img class="ops-patient-card-avatar" src="' + PATIENT_AVATAR_IMAGE + '" alt=""><div><div class="ops-patient-card-head">' + detail + '<span class="ops-patient-card-tags">' + tags + '</span></div><div class="ops-patient-card-sub">' + escapeHtml(item.gender) + '　' + item.age + '岁　|　' + escapeHtml(item.phone) + '</div><dl class="ops-patient-card-facts"><dt>诊断</dt><dd>' + escapeHtml(item.diagnosis) + '</dd><dt>所属项目</dt><dd>' + escapeHtml(item.project) + '</dd><dt>托管医生</dt><dd>' + escapeHtml(item.doctor) + '</dd><dt>场景名称</dt><dd>' + escapeHtml(item.scene) + '</dd></dl>' + recordHubLink(item, false) + '</div></article>';
         }
 
         function renderPatientArchivesPage() {
@@ -1134,11 +1215,16 @@
           return '<div style="padding:20px">'+window.ChatPatientArchive.renderMedication(record ? record.medication : null)+'</div>';
         }
 
-        function renderPatientArchiveDetailPage() {
-          var item = patientArchives.filter(function (patient) { return patient.id === state.patientDetailId; })[0] || patientArchives[0];
+        function renderPatientArchiveDetailPage(item) {
+          item = item || patientArchives.find(function (patient) { return patient.id === state.patientDetailId; });
+          if (!item) {
+            return '<section class="ops-page">' + toolbar(["首页", "患者管理", "患者档案"], "") +
+              '<div class="ops-empty" role="status">未找到这份患者档案。' +
+              button("返回患者列表", "", "patient-back") + '</div></section>';
+          }
           var tags = item.tags.map(renderPatientTag).join("");
           var phoneValue = state.patientDetailPhoneVisible ? item.fullPhone : item.phone;
-          var back = '<button class="ops-link ops-patient-detail-back" type="button" data-action="patient-back">' + icon("fa-arrow-left") + '<span>返回患者列表</span></button>';
+          var back = scopedHubProfile ? "" : '<button class="ops-link ops-patient-detail-back" type="button" data-action="patient-back">' + icon("fa-arrow-left") + '<span>返回患者列表</span></button>';
           var phone = '<p class="ops-patient-profile-sub"><span>' + escapeHtml(item.gender) + '　' + item.age + '岁　|　<span class="ops-patient-profile-phone" data-patient-detail-phone>' + escapeHtml(phoneValue) + '</span></span><button class="ops-link" type="button" data-action="patient-phone-toggle" aria-expanded="' + (state.patientDetailPhoneVisible ? 'true' : 'false') + '">' + (state.patientDetailPhoneVisible ? '隐藏' : '查看') + '</button></p>';
           var profile = '<section class="ops-patient-profile-card">' + back + '<div class="ops-patient-profile-main"><img class="ops-patient-profile-avatar" src="' + PATIENT_AVATAR_IMAGE + '" alt=""><div><div class="ops-patient-profile-name"><h1>' + escapeHtml(item.name) + '</h1></div>' + phone + '<div class="ops-inline-actions" style="margin-bottom:18px"><span style="color:#7189a5">标签：</span>' + tags + '<button class="ops-link" type="button" data-action="patient-tags-edit">' + icon("fa-pen-to-square") + ' 编辑标签</button></div><dl class="ops-patient-profile-facts"><div><dt>诊断</dt><dd data-patient-detail-diagnosis>' + escapeHtml(item.diagnosis || "未填写") + '</dd></div><div><dt>关联项目</dt><dd>' + escapeHtml(item.project) + '</dd></div><div><dt>场景名称</dt><dd>' + escapeHtml(item.scene) + '</dd></div><div><dt>托管医生</dt><dd>' + escapeHtml(item.doctor) + '</dd></div><div><dt>注册时间</dt><dd>' + escapeHtml(item.registered) + '</dd></div><div><dt>最近更新时间</dt><dd>' + escapeHtml(item.updated) + '</dd></div></dl></div></div></section>';
           var scopedArchive = patientScopedArchive(item);
@@ -1154,7 +1240,8 @@
             : state.patientDetailTab === "随访记录" ? renderPatientFollowupPanel(item)
             : renderPatientMedicationPanel(item);
           var record = '<section class="ops-patient-record-card"><div class="ops-patient-detail-tabs">' + tabs + '</div>' + timelineBody + '</section>';
-          return '<section class="ops-page">' + toolbar(["首页", "患者管理", "患者档案", "患者档案详情"], "") + '<div class="ops-patient-detail-scroll">' + profile + record + '</div></section>';
+          if (scopedHubProfile) return '<div class="ops-patient-detail-scroll">' + profile + record + '</div>';
+          return '<section class="ops-page">' + toolbar(["首页", "患者管理", "患者档案", "患者档案详情"], recordHubLink(item, false)) + '<div class="ops-patient-detail-scroll">' + profile + record + '</div></section>';
         }
 
         function filteredOpsPatients() {
@@ -1179,10 +1266,41 @@
           });
         }
 
+        function isHubProfileLocation() {
+          var route = currentRoute();
+          return (route === "ops-patients" || route === "patient-archive-detail") &&
+            (new URLSearchParams(location.hash.split("?")[1] || "").has("hubProfile") || archivePageParams.get("from") === "doctor-hub");
+        }
+
+        function renderHubRecord(route) {
+          var ids = archivePageParams.getAll("pid");
+          var fragment = new URLSearchParams(location.hash.split("?")[1] || "");
+          var recordIds = fragment.getAll("id");
+          var isOpsPatient = route === "ops-patients";
+          var records = isOpsPatient ? opsPatients : patientArchives;
+          var record = records.find(function (item) { return item.id === recordIds[0]; });
+          var pid = ids.length === 1 ? ids[0] : "";
+          var matching = record && (!isOpsPatient || !record.archiveId) && recordIds.length === 1 && fragment.get("hubProfile") === "1" &&
+            pid === (isOpsPatient ? record.id : linkedArchivePatientIds[record.id] || record.id);
+          var assistant = archivePageParams.get("hubView") === "assistant";
+          var backLabel = assistant ? "返回功能助手" : "返回医生工作台";
+          var back = matching ? recordHubLink(record, isOpsPatient, backLabel, assistant) :
+            '<a class="ops-link" href="./' + (assistant ? 'doctor-hub-assistant.html' : 'doctor-hub.html') + '?host=web&amp;pid=' + encodeURIComponent(pid) + '">' + backLabel + '</a>';
+          var heading = isOpsPatient ? "患者资料" : "患者档案";
+          var content = !matching ? '<p class="ops-empty" role="status">未找到当前患者的资料。</p>' :
+            isOpsPatient ? '<div class="ops-hub-patient-info">' + renderOpsPatientInformation(record) + '</div>' :
+              renderPatientArchiveDetailPage(record);
+          return '<main class="ops-hub-profile-page"><header><h1>' + heading + '</h1>' + back + '</header>' + content + '</main>';
+        }
+
+        function renderOpsPatientInformation(opsPatient) {
+          return '<section class="ops-user-detail-section"><h3>基本信息</h3><dl class="ops-user-detail-grid"><div class="ops-user-detail-item"><dt>患者姓名</dt><dd>' + escapeHtml(opsPatient.name) + '</dd></div><div class="ops-user-detail-item"><dt>性别</dt><dd>' + escapeHtml(opsPatient.gender) + '</dd></div><div class="ops-user-detail-item"><dt>年龄</dt><dd>--</dd></div><div class="ops-user-detail-item"><dt>联系电话</dt><dd>' + escapeHtml(opsPatient.phone) + '　<button class="ops-link" type="button" data-action="ops-phone-view">查看</button></dd></div><div class="ops-user-detail-item"><dt>诊断信息</dt><dd>' + escapeHtml(opsPatient.diagnosis) + '</dd></div><div class="ops-user-detail-item"><dt>是否建档</dt><dd><span class="ops-tag ' + (opsPatient.archived ? 'is-green' : 'is-gray') + '">' + (opsPatient.archived ? '已建档' : '未建档') + '</span></dd></div><div class="ops-user-detail-item"><dt>是否上传病历</dt><dd><span class="ops-tag ' + (opsPatient.medical ? 'is-green' : 'is-gray') + '">' + (opsPatient.medical ? '已上传' : '未上传') + '</span></dd></div></dl></section><section class="ops-user-detail-section"><h3>注册信息</h3><dl class="ops-user-detail-grid"><div class="ops-user-detail-item"><dt>首次添加医生</dt><dd><span class="ops-tag">' + escapeHtml(opsPatient.doctor) + '</span></dd></div><div class="ops-user-detail-item"><dt>首次医生所属医院</dt><dd>' + escapeHtml(opsPatient.hospital) + '</dd></div><div class="ops-user-detail-item"><dt>首次加入项目</dt><dd>' + escapeHtml(opsPatient.project) + '</dd></div><div class="ops-user-detail-item"><dt>首次注册场景码</dt><dd>' + escapeHtml(opsPatient.scene) + '</dd></div></dl><p class="ops-user-scene-title">当前全部医生与场景码（一一对应）</p><div class="ops-modal-table"><table class="ops-table"><thead><tr><th>序号</th><th>医生</th><th>对应场景码</th><th>所属项目</th><th>添加时间</th><th>操作</th></tr></thead><tbody><tr><td>1</td><td><span class="ops-tag">' + escapeHtml(opsPatient.doctor) + '</span></td><td>' + escapeHtml(opsPatient.scene) + '　<span class="ops-tag is-pending">当前使用</span></td><td>' + escapeHtml(opsPatient.project) + '</td><td>2026-09-04 14:01:25</td><td><button class="ops-link" type="button" data-action="ops-scene-view">查看渠道码</button></td></tr></tbody></table></div><dl class="ops-user-detail-grid is-two-column" style="margin-top:20px"><div class="ops-user-detail-item"><dt>注册时间</dt><dd>' + escapeHtml(opsPatient.registered) + '</dd></div><div class="ops-user-detail-item"><dt>最新登录时间</dt><dd>' + escapeHtml(opsPatient.login) + '</dd></div></dl></section>';
+        }
+
         function renderOpsPatientRows(rows) {
           if (!rows.length) return '<tr><td colspan="14"><div class="ops-empty">暂无符合条件的患者</div></td></tr>';
           return rows.map(function (item, index) {
-            return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(item.name) + '</td><td>' + escapeHtml(item.gender) + '</td><td>' + escapeHtml(item.phone) + '</td><td>' + escapeHtml(item.diagnosis) + '</td><td>' + escapeHtml(item.hospital) + '</td><td><span class="ops-tag">' + escapeHtml(item.doctor) + '</span></td><td>' + escapeHtml(item.project) + '</td><td><span class="ops-cell-summary">' + escapeHtml(item.scene) + '</span></td><td><span class="ops-tag ' + (item.archived ? 'is-green' : 'is-gray') + '">' + (item.archived ? '已建档' : '未建档') + '</span></td><td><span class="ops-tag ' + (item.medical ? 'is-green' : 'is-gray') + '">' + (item.medical ? '已上传' : '未上传') + '</span></td><td>' + escapeHtml(item.registered) + '</td><td>' + escapeHtml(item.login) + '</td><td><button class="ops-link" type="button" data-action="ops-patient-view" data-id="' + item.id + '">查看详情</button></td></tr>';
+            return '<tr><td>' + (index + 1) + '</td><td>' + escapeHtml(item.name) + recordHubLink(item, true) + '</td><td>' + escapeHtml(item.gender) + '</td><td>' + escapeHtml(item.phone) + '</td><td>' + escapeHtml(item.diagnosis) + '</td><td>' + escapeHtml(item.hospital) + '</td><td><span class="ops-tag">' + escapeHtml(item.doctor) + '</span></td><td>' + escapeHtml(item.project) + '</td><td><span class="ops-cell-summary">' + escapeHtml(item.scene) + '</span></td><td><span class="ops-tag ' + (item.archived ? 'is-green' : 'is-gray') + '">' + (item.archived ? '已建档' : '未建档') + '</span></td><td><span class="ops-tag ' + (item.medical ? 'is-green' : 'is-gray') + '">' + (item.medical ? '已上传' : '未上传') + '</span></td><td>' + escapeHtml(item.registered) + '</td><td>' + escapeHtml(item.login) + '</td><td><button class="ops-link" type="button" data-action="ops-patient-view" data-id="' + item.id + '">查看详情</button></td></tr>';
           }).join("");
         }
 
@@ -1356,7 +1474,7 @@
         function bindInboxBasic(row){if(!row||!row.inboxKey||state.chatBasicScope===row.inboxKey)return;if(state.chatBasicScope)chatPatientBasics[state.chatBasicScope]=state.chatPatientBasic;state.chatPatientBasic=chatPatientBasics[row.inboxKey]||inboxBasicDefaults(row);state.chatBasicScope=row.inboxKey;}
         function bindInboxDraft(c,subject){var key=c?c.key+'|'+(c.kind==='group'?'reply':subject?subject.id:'readonly'):null;if(state.chatDraftScope===key)return;if(state.chatDraftScope)inboxDrafts[state.chatDraftScope]=state.chatDraft;state.chatDraftScope=key;state.chatDraft=key&&inboxDrafts[key]||'';}
         function chatInboxConversation(row,doctor){return conversationInbox&&conversationInbox.find(row,doctor||state.chatDoctorSelected);}
-        function selectedChatConversation(){var rows=getChatConversationData();return state.chatConversationSelectedKey?rows.find(function(item){return item.inboxKey===state.chatConversationSelectedKey;}):rows.find(function(item){return item.name===state.chatSelected;});}
+        function selectedChatConversation(){if(bindStandalonePatient)return standalonePatient;var rows=getChatConversationData();return state.chatConversationSelectedKey?rows.find(function(item){return item.inboxKey===state.chatConversationSelectedKey;}):rows.find(function(item){return item.name===state.chatSelected;});}
         function chatInboxSelected(){var row=selectedChatConversation(),c=chatInboxConversation(row);return c||null;}
         function chatInboxProjection(queue,doctor){
           if(!conversationInbox)return {rows:[],counts:{human:0,ai:0,all:0}};
@@ -1683,6 +1801,7 @@
           return '<section class="ops-profile-page' + (embedded ? ' is-embedded' : '') + '">' + navigation + hint + window.ChatPatientArchive.render(ctx, state.chatArchiveTab, state.chatArchiveMetric, true, state.chatArchiveTabsExpanded, state.chatPatientPhoneVisible, state.chatPatientBasic, state.chatArchiveTimelineDetail, 'chat-archive', contentOverride) + '</section>';
         }
         function renderWorkbenchStandaloneTabs(activeTarget) {
+          if (bindStandalonePatient) return "";
           return '<nav class="qr-workbench-tabs" aria-label="会话工作台导航">' + [
             {label:"患者档案", target:"patient-profile"},
             {label:"AI小结", target:"ai-summary"},
@@ -1858,6 +1977,7 @@
             var replyState=ctx.group&&conversationInbox.store.replyState(ctx.inboxConversationKey);chatOutbox.push({key:key,requestId:requestId,dispatchedAt:Date.now(),replyRevision:replyState?replyState.revision:null,takeoverIds:ctx.group?[]:window.PatientHandoffs.getRecords(ctx).filter(function(item){return item.eventType==='human_takeover';}).map(function(item){return item.id;})});persistChatOutbox();
           }
           if(state.modal&&state.modal.type==='transfer'&&chatOutboxScope(state.modal.context)===key)state.modal=null;
+          if (bindStandalonePatient) return;
           if(ctx.group?chatOutboxScope(getHandoffContext())===key:ctx.patientName===state.chatSelected&&ctx.doctorId===getHandoffContext().doctorId){
             var keyword=String(state.chatConversationSearch||'').trim().toLowerCase();
             var visible=queryChatConversations(chatVisibleConversations(),state.chatQueryApplied).filter(function(item){return (state.chatConversationTab==='全部'||item.type===state.chatConversationTab)&&(!keyword||item.name.toLowerCase().indexOf(keyword)>=0||conversationContentMatches(item,keyword).length>0);});
@@ -1929,6 +2049,14 @@
           return '<section class="ops-patient-followups-page">'+navigation+(followupNavigationHint?'<p class="qr-navigation-hint" role="status">'+escapeHtml(followupNavigationHint)+'</p>':'')+renderPatientFollowupsPanel()+'</section>';
         }
         function renderChatPage() {
+          if (bindStandalonePatient && !standalonePatient && (!quickRepliesStandalone || archivePageParams.has("pid"))) {
+            return '<div class="ops-workbench-empty" role="status">当前患者资料不可用，请返回医生工作台。</div>';
+          }
+          if (patientHandoffStandalone) {
+            var ctx = getHandoffContext();
+            var readOnly = ctx.doctorId !== window.DoctorReception.actor().doctorId || chatWasDispatched(ctx);
+            return '<section class="ops-patient-followups-page">' + window.PatientHandoffs.render(ctx, {readOnly:readOnly}) + '</section>';
+          }
           if (aiSummaryStandalone) {
             var aiConversation = selectedChatConversation() || { name: state.chatSelected, type: "私聊", tags: [] };
             return renderPatientAiSummaryPage(aiConversation, quickRepliesEmbedded);
@@ -1999,13 +2127,28 @@
           var workbenchPanelToggle = '<button class="ops-icon-button ops-workbench-panel-toggle ' + (state.chatWorkbenchCollapsed ? "is-collapsed" : "") + '" type="button" data-action="chat-workbench-panel-toggle" aria-label="' + (state.chatWorkbenchCollapsed ? "展开右侧工作台" : "收起右侧工作台") + '" title="' + (state.chatWorkbenchCollapsed ? (state.chatHistoryOpen ? "展开聊天记录" : "展开右侧工作台") : (state.chatHistoryOpen ? "收起聊天记录" : "收起右侧工作台")) + '">' + icon(state.chatWorkbenchCollapsed ? "fa-angles-left" : "fa-angles-right") + "</button>";
           var selectedInbox=conversationInbox&&chatInboxSelected(),selectedSubject=conversationInbox&&chatInboxSubject(),canOperate=conversationInbox?chatInboxCanOperate():!historicalConversation,groupReplyState=selectedInbox&&selectedInbox.kind==='group'?conversationInbox.store.replyState(selectedInbox.key):null,canGroupTakeover=!historicalConversation&&!!groupReplyState&&conversationInbox.store.canControlReply(selectedInbox.key,'takeover');
           if(conversationInbox)bindInboxDraft(selectedInbox,selectedSubject);
-          var chatHeader = '<div class="ops-chat-heading ops-chat-heading-compact"><div class="ops-chat-person"><div class="ops-chat-identity"><h2>' + escapeHtml(selectedConversation.name) + '</h2><span class="ops-chat-demographics">· ' + (historicalConversation?'历史对话':escapeHtml(selectedConversation.type)) + ' · 来源医生：' + escapeHtml(state.chatDoctorSelected) + '</span></div></div><div class="ops-inline-actions">'+(!selectedInbox||historicalConversation?'':'<button class="ops-link" type="button" data-action="chat-unread">' + icon("fa-envelope") + '标记未读</button>'+(canOperate?'<button class="ops-link" type="button" data-action="chat-transfer">'+icon("fa-arrow-right-arrow-left")+'转接</button>':canGroupTakeover||selectedSubject&&conversationInbox.store.canOperate(selectedSubject.id,{action:'takeover'})?'<button class="ops-link" type="button" data-action="inbox-takeover">人工接手</button>':'')) + workbenchPanelToggle + '</div></div>';
-          var composer = '<div class="ops-composer"><div class="ops-composer-tools">' + icon("fa-face-smile", "表情") + icon("fa-image", "图片") + icon("fa-paperclip", "文件") + '<button class="ops-chat-history-toggle ' + (state.chatHistoryOpen ? "is-active" : "") + '" type="button" data-action="chat-history-toggle" aria-label="' + (state.chatHistoryOpen ? "隐藏聊天记录" : "查看聊天记录") + '" aria-pressed="' + (state.chatHistoryOpen ? "true" : "false") + '" title="聊天记录">' + icon("fa-clock-rotate-left") + '</button><button class="ops-chat-ai-summary-entry" type="button" data-action="chat-ai-summary-open" aria-label="打开AI小结" title="打开AI小结">AI小结</button></div><div class="ops-composer-row"><textarea id="ops-chat-input" data-bind="chat.draft" maxlength="500" placeholder="请输入消息，Enter 发送">' + escapeHtml(state.chatDraft) + '</textarea>' + button("发送", "primary", "chat-send") + "</div></div>";
-          if(inboxSending[state.chatDraftScope])composer=composer.replace('data-action="chat-send"','data-action="chat-send" disabled').replace('>发送</button>','>发送中…</button>');
-          if(!canOperate)composer='';
           var sidebarContext=window.ChatPatientArchive.context(selectedConversation,state.chatDoctorSelected,state.chatArchiveScene),sidebarEnvironment=window.SidebarConfig.environment();
           sidebarContext.patientId=selectedConversation.patientId||'';
           var todoPatient=window.MyTodos.patientContext(selectedInbox&&selectedInbox.kind==='group'?{tenantId:selectedInbox.tenantId,projectId:selectedInbox.projectId,accountId:selectedInbox.accountId,groupId:selectedInbox.id}:{patientId:sidebarContext.patientId,patientName:sidebarContext.patientName});
+          var hubContext = sidebarContext;
+          if (selectedConversation.type === "群聊") {
+            var scopedGroup = selectedInbox && selectedInbox.kind === "group" && selectedInbox.key === selectedConversation.inboxKey &&
+              selectedInbox.tenantId === sidebarContext.tenantId && selectedInbox.projectId === sidebarContext.projectId &&
+              selectedInbox.accountId === sidebarContext.doctorId;
+            hubContext = scopedGroup && todoPatient ? Object.assign({}, sidebarContext, {
+              patientId: todoPatient.patientId, patientName: todoPatient.name
+            }) : null;
+          }
+          var hubArchive = patientArchives.find(function (item) {
+            return hubContext && linkedArchivePatientIds[item.id] === hubContext.patientId && item.doctor === hubContext.doctorName &&
+              item.project === hubContext.project && item.scene === hubContext.sceneName;
+          });
+          var chatHubEntry = hubContext ? patientHubLink(hubContext,
+            hubArchive ? hubRecordHref(hubContext.patientId, "patient-archive-detail", hubArchive.id) : "") : "";
+          var chatHeader = '<div class="ops-chat-heading ops-chat-heading-compact"><div class="ops-chat-person"><div class="ops-chat-identity"><h2>' + escapeHtml(selectedConversation.name) + '</h2><span class="ops-chat-demographics">· ' + (historicalConversation?'历史对话':escapeHtml(selectedConversation.type)) + ' · 来源医生：' + escapeHtml(state.chatDoctorSelected) + '</span></div></div><div class="ops-inline-actions">'+chatHubEntry+(!selectedInbox||historicalConversation?'':'<button class="ops-link" type="button" data-action="chat-unread">' + icon("fa-envelope") + '标记未读</button>'+(canOperate?'<button class="ops-link" type="button" data-action="chat-transfer">'+icon("fa-arrow-right-arrow-left")+'转接</button>':canGroupTakeover||selectedSubject&&conversationInbox.store.canOperate(selectedSubject.id,{action:'takeover'})?'<button class="ops-link" type="button" data-action="inbox-takeover">人工接手</button>':'')) + workbenchPanelToggle + '</div></div>';
+          var composer = '<div class="ops-composer"><div class="ops-composer-tools">' + icon("fa-face-smile", "表情") + icon("fa-image", "图片") + icon("fa-paperclip", "文件") + '<button class="ops-chat-history-toggle ' + (state.chatHistoryOpen ? "is-active" : "") + '" type="button" data-action="chat-history-toggle" aria-label="' + (state.chatHistoryOpen ? "隐藏聊天记录" : "查看聊天记录") + '" aria-pressed="' + (state.chatHistoryOpen ? "true" : "false") + '" title="聊天记录">' + icon("fa-clock-rotate-left") + '</button><button class="ops-chat-ai-summary-entry" type="button" data-action="chat-ai-summary-open" aria-label="打开AI小结" title="打开AI小结">AI小结</button></div><div class="ops-composer-row"><textarea id="ops-chat-input" data-bind="chat.draft" maxlength="500" placeholder="请输入消息，Enter 发送">' + escapeHtml(state.chatDraft) + '</textarea>' + button("发送", "primary", "chat-send") + "</div></div>";
+          if(inboxSending[state.chatDraftScope])composer=composer.replace('data-action="chat-send"','data-action="chat-send" disabled').replace('>发送</button>','>发送中…</button>');
+          if(!canOperate)composer='';
           var todoEntryURL=new URL('my-todos.html?embedded=1&host=web&patientScoped=1',location.href);if(todoPatient){todoEntryURL.searchParams.set('patientId',todoPatient.patientId);todoEntryURL.searchParams.set('patientName',todoPatient.name);}
           var configuredTabs=window.SidebarConfig.orderFor(sidebarContext,sidebarEnvironment,window.SidebarConfig.visible(sidebarContext,sidebarEnvironment,'web')).map(function(tab){tab.value=window.SidebarConfig.inlineBuiltin(tab,sidebarEnvironment)||'config:'+tab.id;return tab;});
           var activeConfiguredTab=configuredTabs.filter(function(tab){return tab.value===state.chatWorkbenchTab;})[0]||configuredTabs[0];
@@ -2189,9 +2332,9 @@
             return modalFrame("添加疾病", '<label class="ops-field"><span class="ops-field-label"><span class="ops-required">*</span>疾病名称</span><input data-initial-focus data-modal="diseaseName" value="' + escapeHtml(state.patientArchiveDraft.diagnosis) + '" placeholder="请输入疾病名称"></label>', cancel + confirm, "sm");
           }
           if (modal.type === "ops-patient-detail") {
-            var opsPatient = opsPatients.filter(function (item) { return item.id === modal.id; })[0] || opsPatients[0];
-            var userDetail = '<section class="ops-user-detail-section"><h3>基本信息</h3><dl class="ops-user-detail-grid"><div class="ops-user-detail-item"><dt>患者姓名</dt><dd>' + escapeHtml(opsPatient.name) + '</dd></div><div class="ops-user-detail-item"><dt>性别</dt><dd>' + escapeHtml(opsPatient.gender) + '</dd></div><div class="ops-user-detail-item"><dt>年龄</dt><dd>--</dd></div><div class="ops-user-detail-item"><dt>联系电话</dt><dd>' + escapeHtml(opsPatient.phone) + '　<button class="ops-link" type="button" data-action="ops-phone-view">查看</button></dd></div><div class="ops-user-detail-item"><dt>诊断信息</dt><dd>' + escapeHtml(opsPatient.diagnosis) + '</dd></div><div class="ops-user-detail-item"><dt>是否建档</dt><dd><span class="ops-tag ' + (opsPatient.archived ? 'is-green' : 'is-gray') + '">' + (opsPatient.archived ? '已建档' : '未建档') + '</span></dd></div><div class="ops-user-detail-item"><dt>是否上传病历</dt><dd><span class="ops-tag ' + (opsPatient.medical ? 'is-green' : 'is-gray') + '">' + (opsPatient.medical ? '已上传' : '未上传') + '</span></dd></div></dl></section><section class="ops-user-detail-section"><h3>注册信息</h3><dl class="ops-user-detail-grid"><div class="ops-user-detail-item"><dt>首次添加医生</dt><dd><span class="ops-tag">' + escapeHtml(opsPatient.doctor) + '</span></dd></div><div class="ops-user-detail-item"><dt>首次医生所属医院</dt><dd>' + escapeHtml(opsPatient.hospital) + '</dd></div><div class="ops-user-detail-item"><dt>首次加入项目</dt><dd>' + escapeHtml(opsPatient.project) + '</dd></div><div class="ops-user-detail-item"><dt>首次注册场景码</dt><dd>' + escapeHtml(opsPatient.scene) + '</dd></div></dl><p class="ops-user-scene-title">当前全部医生与场景码（一一对应）</p><div class="ops-modal-table"><table class="ops-table"><thead><tr><th>序号</th><th>医生</th><th>对应场景码</th><th>所属项目</th><th>添加时间</th><th>操作</th></tr></thead><tbody><tr><td>1</td><td><span class="ops-tag">' + escapeHtml(opsPatient.doctor) + '</span></td><td>' + escapeHtml(opsPatient.scene) + '　<span class="ops-tag is-pending">当前使用</span></td><td>' + escapeHtml(opsPatient.project) + '</td><td>2026-09-04 14:01:25</td><td><button class="ops-link" type="button" data-action="ops-scene-view">查看渠道码</button></td></tr></tbody></table></div><dl class="ops-user-detail-grid is-two-column" style="margin-top:20px"><div class="ops-user-detail-item"><dt>注册时间</dt><dd>' + escapeHtml(opsPatient.registered) + '</dd></div><div class="ops-user-detail-item"><dt>最新登录时间</dt><dd>' + escapeHtml(opsPatient.login) + '</dd></div></dl></section>';
-            return modalFrame("用户详情", userDetail, button("关闭", "", "modal-close"), "xl");
+            var opsPatient = opsPatients.find(function (item) { return item.id === modal.id; });
+            if (!opsPatient) return modalFrame("用户详情", '<p role="status">未找到这位患者。</p>', button("关闭", "", "modal-close"), "sm");
+            return modalFrame("用户详情", renderOpsPatientInformation(opsPatient), recordHubLink(opsPatient, true) + button("关闭", "", "modal-close"), "xl");
           }
           if (modal.type === "transfer") {
             var context=modal.context||getHandoffContext();
@@ -2346,7 +2489,8 @@
             shell.id = "ops-shell";
             document.body.appendChild(shell);
           }
-          shell.innerHTML = renderSidebar(route) + '<main class="ops-workspace">' + renderPageTabs(route) + renderRoute(route) + "</main>" + renderModal() + (state.toast ? '<div class="ops-toast" role="status">' + icon("fa-circle-check") + "<span>" + escapeHtml(state.toast) + "</span></div>" : "");
+          var workspace = scopedHubProfile ? renderHubRecord(route) : renderSidebar(route) + '<main class="ops-workspace">' + renderPageTabs(route) + renderRoute(route) + "</main>";
+          shell.innerHTML = workspace + renderModal() + (state.toast ? '<div class="ops-toast" role="status">' + icon("fa-circle-check") + "<span>" + escapeHtml(state.toast) + "</span></div>" : "");
           syncChatInboxTimeClock();
           if(chatFocus){var sameScope=chatFocus.field==='chat.draft'?chatFocus.draftScope===state.chatDraftScope:chatFocus.attribute==='data-modal'?chatFocus.conversationKey===state.chatConversationSelectedKey:true;var restored=Array.from(shell.querySelectorAll('input,textarea')).find(function(n){return n.getAttribute(chatFocus.attribute)===chatFocus.field;});if(sameScope&&restored){restored.value=chatFocus.value;restored.focus({preventScroll:true});if(typeof chatFocus.start==='number'&&restored.setSelectionRange)try{restored.setSelectionRange(chatFocus.start,chatFocus.end,chatFocus.direction);}catch(error){}}}
           if (window.PrototypeSelect) window.PrototypeSelect.enhance(shell);
@@ -2389,7 +2533,7 @@
             var restoredMaterialTypeScroller=shell.querySelector('.ops-quick-reply-page.ops-chat-workbench .ops-material-type-tabs');
             if(restoredMaterialTypeScroller){restoredMaterialTypeScroller.scrollLeft=materialTypeScrollLeft;updateChatMaterialTypeScrollCue(restoredMaterialTypeScroller);}
           }
-          document.title = (aiSummaryStandalone ? "AI小结" : quickRepliesStandalone ? "快捷回复" : patientFollowupsStandalone ? "患者跟进" : ROUTES[route].label) + " · 卓睦鸟患管平台";
+          document.title = (patientHandoffStandalone ? "患者交接" : patientProfileStandalone ? "患者档案" : aiSummaryStandalone ? "AI小结" : quickRepliesStandalone ? "快捷回复" : patientFollowupsStandalone ? "患者跟进" : ROUTES[route].label) + " · 卓睦鸟患管平台";
           maybeAutoGenerateChatAiSummary();
           window.requestAnimationFrame(function () {
             if (!shell || !isOpsRoute()) return;
@@ -3041,6 +3185,8 @@
         }
 
         function handleClick(event) {
+          var hubLink = event.target.closest("a[data-doctor-hub-patient]");
+          if (hubLink) { rememberHubPatient(hubLink); return; }
           if (state.chatHistoryCalendarOpen && !event.target.closest(".ops-chat-history-filters")) {
             state.chatHistoryCalendarOpen = false;
             var historyCalendar = shell && shell.querySelector("[data-chat-history-calendar]");
@@ -3378,11 +3524,7 @@
             render();
             toast("查询条件已重置");
           } else if (action === "patient-detail") {
-            state.patientDetailId = actionTarget.getAttribute("data-id") || "pa-1";
-            state.patientDetailTab = "病例时间轴";
-            state.patientTimelineDetail = null;
-            state.patientDetailPhoneVisible = false;
-            navigate("patient-archive-detail");
+            navigate("patient-archive-detail?id=" + encodeURIComponent(actionTarget.getAttribute("data-id")));
           } else if (action === "patient-back") {
             state.patientTimelineDetail = null;
             state.patientDetailPhoneVisible = false;
@@ -4550,7 +4692,7 @@
           var sidebar = document.querySelector(".sidebar");
           if (!sidebar) return;
           var definitions = {
-            "患者管理": [{ label: "标签管理", route: "tag-management" }],
+            "患者管理": MENU.find(function (group) { return group.label === "患者管理"; }).children,
             "会话管理": [{ label: "聚合聊天", route: "aggregate-chat", openInNewWindow: true }, { label: "成员分配与接待管理", route: "member-assignment" }],
             "运营管理": [{ label: "素材管理", route: "materials" }, { label: "消息触达", route: "message-tasks" }]
           };
@@ -4563,9 +4705,11 @@
             subnav.className = "subnav v3-native-subnav";
             subnav.hidden = true;
             definitions[label].forEach(function (child) {
-              var childButton = document.createElement(child.openInNewWindow ? "a" : "button");
+              var childButton = document.createElement(child.openInNewWindow || child.href ? "a" : "button");
               childButton.textContent = child.label;
-              if (child.openInNewWindow) {
+              if (child.href) {
+                childButton.href = child.href;
+              } else if (child.openInNewWindow) {
                 var childWindowUrl = new URL(window.location.href);
                 childWindowUrl.searchParams.set("standalone", "aggregate-chat");
                 childWindowUrl.hash = child.route;
@@ -4610,11 +4754,31 @@
           });
         }
 
+        function renderLocation() {
+          var route = currentRoute();
+          var recordId = new URLSearchParams(location.hash.split("?")[1] || "").get("id");
+          scopedHubProfile = isHubProfileLocation();
+          document.documentElement.classList.toggle("ops-hub-profile", scopedHubProfile);
+          if (state.modal && state.modal.type === "ops-patient-detail") state.modal = null;
+          if (!scopedHubProfile && route === "ops-patients" && recordId !== null) {
+            state.modal = { type: "ops-patient-detail", id: recordId };
+          }
+          if (route === "patient-archive-detail" && recordId !== null) {
+            state.patientDetailId = recordId;
+            state.patientDetailTab = "病例时间轴";
+            state.patientTimelineDetail = null;
+            state.patientDetailPhoneVisible = false;
+          }
+          render();
+        }
+
         function initializeOpsPrototype() {
+          if (bindStandalonePatient) resolveStandalonePatient();
           // All parser-loaded shared scripts are available after DOMContentLoaded.
           // Archive ownership never determines the explicit synthetic recorder.
-          window.PatientFollowups.setOperator({id:'operator-demo-admin',name:'管理员',role:'admin'});
-          if(!quickRepliesStandalone&&!patientProfileStandalone&&!patientFollowupsStandalone&&!aiSummaryStandalone){conversationInbox=window.ConversationInboxHost.create({sources:getChatSourceData,messages:function(row){return row.name==='王德华'?chatMessages.slice():row.messages.slice().reverse().map(function(text,index){var m=parseConversationMessage(text,row);return {side:/医生|医助/.test(m.name)?'self':'other',name:m.name,time:row.date+' 09:'+String(1+index*4).padStart(2,'0'),text:m.text};});},context:function(row,doctor,scene){var c=window.ChatPatientArchive.context(row,doctor,scene);c.sceneCode=window.PatientHandoffs.sceneCode(c.projectId,c.sceneName);return c;},onChange:chatInboxChange});conversationInbox.store.subscribe(chatInboxChange);window.PrototypeConversationInbox=conversationInbox;conversationInbox.current=chatInboxSelected;}
+          var actingDoctor = bindStandalonePatient ? window.DoctorReception.actor() : null;
+          window.PatientFollowups.setOperator(actingDoctor ? {id:actingDoctor.doctorId,name:actingDoctor.name,role:'doctor'} : {id:'operator-demo-admin',name:'管理员',role:'admin'});
+          if(!standaloneTool){conversationInbox=window.ConversationInboxHost.create({sources:getChatSourceData,messages:function(row){return row.name==='王德华'?chatMessages.slice():row.messages.slice().reverse().map(function(text,index){var m=parseConversationMessage(text,row);return {side:/医生|医助/.test(m.name)?'self':'other',name:m.name,time:row.date+' 09:'+String(1+index*4).padStart(2,'0'),text:m.text};});},context:function(row,doctor,scene){var c=window.ChatPatientArchive.context(row,doctor,scene);c.sceneCode=window.PatientHandoffs.sceneCode(c.projectId,c.sceneName);return c;},onChange:chatInboxChange});conversationInbox.store.subscribe(chatInboxChange);window.PrototypeConversationInbox=conversationInbox;conversationInbox.current=chatInboxSelected;}
 
           window.PatientHandoffs.mount(function(){render({preserveArchiveScroll:true,preserveChatScroll:true,preserveChatInput:true});});
           window.DoctorReception.subscribe(function(){if(conversationInbox)conversationInbox.sync();if(shell&&(shell.querySelector('.ops-chat-page')||shell.querySelector('.ho-panel')||state.modal&&state.modal.type==='transfer'))render({preserveArchiveScroll:true,preserveChatScroll:true,preserveChatInput:true});});
@@ -4700,7 +4864,7 @@
           document.addEventListener("dragover", handleMaterialDragOver, true);
           document.addEventListener("drop", handleMaterialDrop, true);
           document.addEventListener("dragend", clearMaterialDragState, true);
-          window.addEventListener("hashchange", render);
+          window.addEventListener("hashchange", renderLocation);
           document.addEventListener('visibilitychange',function(){if(document.hidden)stopChatInboxTimeClock();else{updateChatInboxTimes();syncChatInboxTimeClock();}});
           window.addEventListener('pagehide',stopChatInboxTimeClock);
           window.addEventListener('pageshow',syncChatInboxTimeClock);
@@ -4708,7 +4872,7 @@
           window.addEventListener("resize", updateArchiveLayout);
           var rootNode = document.getElementById("root");
           if (rootNode) new MutationObserver(scheduleNativeEnhancement).observe(rootNode, { childList: true, subtree: true });
-          render();
+          renderLocation();
           scheduleNativeEnhancement();
         }
 

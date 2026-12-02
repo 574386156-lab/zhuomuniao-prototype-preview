@@ -5,9 +5,9 @@
     {
       "path": "卓睦鸟患管平台-交互原型.html",
       "beforeBytes": 9017412,
-      "afterBytes": 6554,
+      "afterBytes": 6620,
       "originalSha256": "ecf98b37c3ae30075b3c2de542e53bc82d7e5c61d343cbec7c1bc59044722c59",
-      "sha256": "98c163103166e6bd68c2688432426e8c6f89c0ed5de562f8228a86e3dafc6c28"
+      "sha256": "ae573e32087384275db2aeebab797ef4cf8ee36d4650e7a42aba7bcff8868c92"
     },
     {
       "path": "卓睦鸟患管助手-患者端-交互原型.html",
@@ -19,9 +19,9 @@
     {
       "path": "patient-profile.html",
       "beforeBytes": 13598949,
-      "afterBytes": 73077,
+      "afterBytes": 73835,
       "originalSha256": "70360461496e897bcc7854173c97d0c25b0fb241bc3154e92b1a846b45ba5c60",
-      "sha256": "77ad2afe9af6989f3ffdf9c70586a90da78fb35732d8677751e2120ce522146b"
+      "sha256": "10468f92080a7d767f45904a3c3394a5c6ce7d6486238f86061254847ac59f16"
     },
     {
       "path": "卓睦鸟患管后台-交互原型.html",
@@ -507,8 +507,8 @@
       "kind": "style",
       "attributes": " id=\"ops-v3-styles\"",
       "path": "page-assets/styles/ops-v3-styles.css",
-      "sha256": "ed8ea4c3939d4d60e57b0838165dcf950bf1e57d58dcbdaf8e78d7f6fdfc245f",
-      "bytes": 130383,
+      "sha256": "1398fa5d5510d11cf6b4a0e7e8c6973bf65cb581bd404db356074db3ed65ff9d",
+      "bytes": 131941,
       "originalSha256": "d5c6e56e5471b3a407053d3646f442b951feb4c5e0249f3c9cf4e37539bf8ee2"
     },
     {
@@ -517,8 +517,8 @@
       "kind": "script",
       "attributes": " id=\"ops-v3-script\"",
       "path": "page-assets/scripts/ops-v3-script.js",
-      "sha256": "f8d738dcba5808ccba0ffe716d791a56ab0c99b9810be4c996f1d874b2e8dc01",
-      "bytes": 468389,
+      "sha256": "5a4e68bd50815bf397e25981349e45fcdae52f2a3f83cb39d0b58115e0b8b44d",
+      "bytes": 480235,
       "originalSha256": "2e43d008afebf6ccc79fd9ee0a6521452e8beaadb561368c560c9b1afbbf10fe"
     },
     {
@@ -537,8 +537,8 @@
       "kind": "script",
       "attributes": " type=\"module\"",
       "path": "page-assets/scripts/platform-app-7.js",
-      "sha256": "3b6b88449f471badd27d860a8776de3eef793f6c28ac250adcc0de0f77805c2d",
-      "bytes": 303933,
+      "sha256": "817d282b3a419c61a44b4dc8e2e6f118e5e389fb6afb9fe651aa962bee492b65",
+      "bytes": 303947,
       "originalSha256": "a7e0e63dbc131131d6d18f0c2cc8c8457382342c3da0cb76bf386f141cf30119"
     },
     {
@@ -633,7 +633,7 @@
     },
     {
       "page": "patient-profile.html",
-      "index": 0,
+      "index": 2,
       "kind": "script",
       "attributes": " type=\"module\"",
       "path": "page-assets/scripts/patient-app-0.js",
@@ -643,7 +643,7 @@
     },
     {
       "page": "patient-profile.html",
-      "index": 1,
+      "index": 3,
       "kind": "style",
       "attributes": "",
       "path": "page-assets/styles/patient-base-1.css",
@@ -653,7 +653,7 @@
     },
     {
       "page": "patient-profile.html",
-      "index": 8,
+      "index": 10,
       "kind": "script",
       "attributes": " id=\"patient-record-flow-script\"",
       "path": "page-assets/scripts/patient-record-flow-script.js",
@@ -663,7 +663,7 @@
     },
     {
       "page": "patient-profile.html",
-      "index": 16,
+      "index": 18,
       "kind": "style",
       "attributes": " id=\"ai-record-detail-styles\"",
       "path": "page-assets/styles/ai-record-detail-styles.css",
@@ -673,7 +673,7 @@
     },
     {
       "page": "patient-profile.html",
-      "index": 18,
+      "index": 20,
       "kind": "script",
       "attributes": " id=\"ai-profile-page-script\"",
       "path": "page-assets/scripts/ai-profile-page-script-cd8f94aaf93b.js",
@@ -683,7 +683,7 @@
     },
     {
       "page": "patient-profile.html",
-      "index": 21,
+      "index": 23,
       "kind": "style",
       "attributes": " id=\"patient-upload-styles\"",
       "path": "page-assets/styles/patient-upload-styles.css",
@@ -693,7 +693,7 @@
     },
     {
       "page": "patient-profile.html",
-      "index": 24,
+      "index": 26,
       "kind": "script",
       "attributes": " id=\"patient-upload-script\"",
       "path": "page-assets/scripts/patient-upload-script.js",
@@ -724,10 +724,10 @@
   ],
   "totals": {
     "originalHtmlBytes": 36739955,
-    "htmlBytes": 147717,
+    "htmlBytes": 148541,
     "sharedAssetBytes": 12772695,
-    "externalCodeBytes": 2526678,
-    "totalBytes": 15447090,
+    "externalCodeBytes": 2540096,
+    "totalBytes": 15461332,
     "uniqueAssets": 44,
     "assetOccurrences": 101
   }

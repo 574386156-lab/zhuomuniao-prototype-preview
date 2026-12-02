@@ -21,9 +21,43 @@
   var pages={'quick-replies':{title:'快捷回复',file:'quick-replies.html'},'patient-followups':{title:'患者跟进',file:'patient-followups.html'},'patient-profile':{title:'患者档案',file:'patient-profile.html'}};
   var app=document.getElementById('wecom-app'),pageHost=document.getElementById('plugin-pages'),phoneScreen=document.querySelector('.phone-screen');
   var phoneScaleBox=document.querySelector('.phone-scale-box'),phoneDevice=document.querySelector('.phone-device');
+  // 企业微信内 WebView 自带原生导航栏，页面不再绘制 wc-header，标题交给原生栏。
+  // ?wcNative=1 用于在桌面预览里模拟真机效果。
+  var nativeHeaderHost=/wxwork/i.test(navigator.userAgent)||new URLSearchParams(location.search).get('wcNative')==='1';
+  function syncTitle(title,suffix){
+    var text=String(title==null?'':title),tail=suffix||'企微插件手机预览';
+    document.title=text+(nativeHeaderHost?'':' · '+tail);
+    if(!nativeHeaderHost)return;
+    try{if(window.wx&&typeof window.wx.setNavigationBarTitle==='function')window.wx.setNavigationBarTitle({title:text});}catch(error){}
+  }
+  if(nativeHeaderHost&&phoneScreen)phoneScreen.classList.add('wc-native-header');
+  var historyBar=document.querySelector('.wc-history-nav'),previewEntry=null,previewEnd=0,renderedHash='';
+  var historyBack=historyBar.querySelector('[data-wc-history-back]'),historyForward=historyBar.querySelector('[data-wc-history-forward]');
+  historyBar.hidden=nativeHeaderHost;
+  historyBack.addEventListener('click',function(){history.back();});
+  historyForward.addEventListener('click',function(){history.forward();});
+  function syncPreviewHistory(){
+    var entry=history.state?.wecomPreview;
+    if(!entry){
+      entry={
+        chain:previewEntry?.chain||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2),
+        index:previewEntry?previewEntry.index+1:0,
+        from:renderedHash
+      };
+      history.replaceState({...history.state,wecomPreview:entry},'');
+      previewEnd=entry.index;
+      try{sessionStorage.setItem('wecom.preview.history.'+entry.chain,String(previewEnd));}catch(error){}
+    }else if(entry.chain!==previewEntry?.chain){
+      previewEnd=entry.index;
+      try{previewEnd=Math.max(previewEnd,Number(sessionStorage.getItem('wecom.preview.history.'+entry.chain))||0);}catch(error){}
+    }
+    previewEntry=entry;
+    historyBack.disabled=entry.index===0;
+    historyForward.disabled=entry.index>=previewEnd;
+  }
   var previewVersion='20261024-health-entry-v7';
   var current=null,currentPage='',search='',todoSearch='',todoTab='pending',drafts=Object.create(null),frames=Object.create(null),followupsMounted=false,todoTicker=null,handoffPreviewAt=Date.now();
-  var archiveTagModal=null;
+  var archiveTagModal=null,archivePhoneVisible=false,hubNavigation='',hubPid=null;
   var historyPeriod='all',historyFrom='',historyTo='',todoCalendarDay='';
   var todoStatus={pending:'all',history:'all'},todoLiveSignature='',todoHelpOpen=false,todoType='all',followupDrafts=Object.create(null),followupError='',followupPhoneTask='';
   var todoFilterDraft=null;
@@ -68,12 +102,23 @@
   fitPhone();
   window.addEventListener('resize',fitPhone);
   function esc(value){return String(value).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-  function header(title,back){
-    var left=back==='todos'?'<button type="button" data-wc-action="todos-back" aria-label="返回我的待办">‹ 返回</button>':back==='messages'?'<button type="button" data-wc-action="messages" aria-label="返回消息列表">‹ 返回</button>':back==='notifications'?'<button type="button" data-wc-action="notifications" aria-label="返回待办提醒">‹ 返回</button>':back==='chat'?'<button type="button" data-wc-action="chat" aria-label="返回会话">‹ 返回</button>':'<span aria-hidden="true"></span>';
-    var right='<span aria-hidden="true"></span>';
-    return '<header class="wc-header">'+left+'<h2>'+esc(title)+'</h2>'+right+'</header>';
+  function header(title,back,{directoryBack}={}){
+    if(nativeHeaderHost){syncTitle(title);return '';}
+    var parent=directoryBack||(back==='todos'?todoListHash():hubNavigation);
+    var chevron='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>';
+    var backControl='<span aria-hidden="true"></span>';
+    if(parent){
+      var toTodos=parent.split('?')[0]==='#todos';
+      var label=directoryBack?'医生工作台':toTodos?'我的待办':isAssistantHub(parent)?'功能助手':'功能目录';
+      var action=directoryBack?' data-wc-hub-directory':back==='todos'?' data-wc-action="todos-back"':'';
+      backControl='<nav class="wc-app-nav" aria-label="应用内导航"><a class="wc-app-back" href="'+esc(parent)+'"'+action+' aria-label="返回'+label+'">'+chevron+'</a></nav>';
+    }else if(back){
+      var hostLabel=back==='notifications'?'返回待办提醒':back==='chat'&&current?'返回会话':'返回消息列表';
+      backControl='<button class="wc-host-back" type="button" data-wc-action="'+back+'" aria-label="'+hostLabel+'">'+chevron+'</button>';
+    }
+    return '<header class="wc-header">'+backControl+'<h2>'+esc(title)+'</h2></header>';
   }
-  function clearFrames(){Object.keys(frames).forEach(function(key){frames[key].remove();});frames=Object.create(null);archiveTab='病例时间轴';archiveTabsExpanded=false;archiveTimelineDetail=null;archiveTimelineScroll=0;archiveFocusDetail=false;archiveResetScroll=false;archiveEditMode=null;archiveFileOriginal=null;healthModal=null;healthReturnFocus=null;healthChartModal=null;healthChartReturnFocus=null;if(window.WecomPatientTags)window.WecomPatientTags.destroy();archiveTagModal=null;archiveBasicDraft=null;}
+  function clearFrames(){Object.keys(frames).forEach(function(key){frames[key].remove();});frames=Object.create(null);archiveTab='病例时间轴';archiveTabsExpanded=false;archiveTimelineDetail=null;archiveTimelineScroll=0;archiveFocusDetail=false;archiveResetScroll=false;archiveEditMode=null;archiveFileOriginal=null;healthModal=null;healthReturnFocus=null;healthChartModal=null;healthChartReturnFocus=null;if(window.WecomPatientTags)window.WecomPatientTags.destroy();archiveTagModal=null;archiveBasicDraft=null;archivePhoneVisible=false;}
   function saveReminders(){try{window.localStorage.setItem(reminderKey,JSON.stringify(reminderState));}catch(error){}}
   function reminderFingerprint(task){return task.id+'|'+task.createdAt;}
   function notificationIcon(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 10 2 2 5-5M8 16h8"/></svg>';}
@@ -98,14 +143,14 @@
       var breakdown=Number.isFinite(message.conversationCount)&&Number.isFinite(message.followupCount)?'<dl class="wc-notification-types"><div><dt>转接待办</dt><dd>'+esc(message.conversationCount)+'</dd></div><div><dt>随访跟进</dt><dd>'+esc(message.followupCount)+'</dd></div></dl>':'';
       return '<div class="wc-notification-item"><time datetime="'+esc(new Date(message.createdAt).toISOString())+'">'+esc(receptionTime(message.createdAt))+'</time><article class="wc-notification-card"><div class="wc-notification-source">'+notificationIcon()+'<span>卓睦鸟患管平台</span></div><div class="wc-notification-content"><h3>待办提醒</h3><p class="wc-notification-total"><strong>'+esc(message.count)+'</strong><span>项待办待处理</span></p>'+breakdown+'</div><a href="#todos" data-wc-notification-todos>查看待办<span aria-hidden="true">›</span></a></article></div>';
     }).join('')+(reminderState.messages.length?'':'<div class="wc-empty wc-notification-empty"><p>暂无待办提醒</p><a href="#todos" data-wc-notification-todos>查看我的待办</a></div>')+'</section>';
-    var stream=app.querySelector('.wc-notification-stream');stream.scrollTop=stream.scrollHeight;document.title='待办提醒 · 企微插件手机预览';
+    var stream=app.querySelector('.wc-notification-stream');stream.scrollTop=stream.scrollHeight;syncTitle('待办提醒');
   }
   function showMessages(){
     currentPage='';pageHost.hidden=true;if(phoneScreen)phoneScreen.classList.remove('wc-source-patient');
     var last=lastNotification(),unread=unreadNotifications(),preview=last?'您有 '+last.count+' 项待办待处理':'暂无待办提醒';
     var notification='<button class="wc-conversation wc-notification-entry" type="button" data-wc-notification="my-todos" aria-label="待办提醒'+(unread?'，'+unread+' 条未读通知':'')+'"><span class="wc-avatar wc-notification-avatar">'+notificationIcon()+(unread?'<i aria-label="'+unread+' 条未读通知">'+(unread>99?'99+':unread)+'</i>':'')+'</span><span class="wc-row-copy"><span class="wc-row-heading"><strong>待办提醒</strong><time>'+(last?reminderTime(last.createdAt):'')+'</time></span><p>'+esc(preview)+'</p></span></button>';
-    app.innerHTML=header('消息')+'<label class="wc-search"><span aria-hidden="true">⌕</span><input type="search" id="wc-search" placeholder="搜索消息" aria-label="搜索消息" value="'+esc(search)+'"></label><section class="wc-messages" aria-label="消息列表">'+notification+people.map(function(person){return '<button class="wc-conversation" type="button" data-wc-person="'+person.id+'"><span class="wc-avatar">'+esc(person.name[0])+(person.unread?'<i>'+person.unread+'</i>':'')+'</span><span class="wc-row-copy"><span class="wc-row-heading"><strong>'+esc(person.name)+'</strong><time>'+esc(person.time)+'</time></span><p>'+esc(person.messages[person.messages.length-1].text)+'</p></span></button>';}).join('')+'<p class="wc-empty" hidden>暂无匹配消息</p></section><footer class="wc-list-footer">消息</footer>';
-    filterMessages();document.title='消息 · 企微插件手机预览';
+    app.innerHTML=header('消息',null)+'<label class="wc-search"><span aria-hidden="true">⌕</span><input type="search" id="wc-search" placeholder="搜索消息" aria-label="搜索消息" value="'+esc(search)+'"></label><section class="wc-messages" aria-label="消息列表">'+notification+people.map(function(person){return '<button class="wc-conversation" type="button" data-wc-person="'+person.id+'"><span class="wc-avatar">'+esc(person.name[0])+(person.unread?'<i>'+person.unread+'</i>':'')+'</span><span class="wc-row-copy"><span class="wc-row-heading"><strong>'+esc(person.name)+'</strong><time>'+esc(person.time)+'</time></span><p>'+esc(person.messages[person.messages.length-1].text)+'</p></span></button>';}).join('')+'<p class="wc-empty" hidden>暂无匹配消息</p></section><footer class="wc-list-footer">消息</footer>';
+    filterMessages();syncTitle('消息');
   }
   function filterMessages(){var shown=0;app.querySelectorAll('[data-wc-person],[data-wc-notification]').forEach(function(row){row.hidden=row.textContent.toLowerCase().indexOf(search.trim().toLowerCase())<0;if(!row.hidden)shown++;});app.querySelector('.wc-empty').hidden=shown>0;}
   function receptionStatus(item){if(item.result)return item.result;if(item.phase==='return_failed')return 'return_failed';if(item.phase==='returning_ai')return item.lastReturn&&item.lastReturn.mode==='timeout'?'timeout_returning':'transferring_ai';return 'waiting';}
@@ -157,7 +202,7 @@
   }
   function handleTodoFilterClick(event){
     if(todoHelpOpen)return false;
-    if(!todoFilterDraft&&event.target.closest('[data-wc-all-patients]')){todoPatientId='';todoPatientName='';todoPatientScoped=false;todoType='all';todoSearch='';todoStatus={pending:'all',history:'all'};historyPeriod='all';history.replaceState(null,'','#todos');showTodos();return true;}
+    if(!hubNavigation&&!todoFilterDraft&&event.target.closest('[data-wc-all-patients]')){todoPatientId='';todoPatientName='';todoPatientScoped=false;todoType='all';todoSearch='';todoStatus={pending:'all',history:'all'};historyPeriod='all';history.replaceState(history.state,'','#todos');showTodos();return true;}
     if(event.target.closest('[data-wc-filter-open]')){openTodoFilters();return true;}
     if(event.target.closest('[data-wc-filter-close]')||event.target.classList.contains('wc-filter-backdrop')){closeTodoFilters(false);return true;}
     if(event.target.closest('[data-wc-filter-apply]')&&todoFilterDraft){closeTodoFilters(true);return true;}
@@ -223,19 +268,19 @@
     var pending=items.filter(function(item){return item.status==='pending'||item.status==='in_progress';}),history=items.filter(function(item){if(item.status!=='completed'&&item.status!=='expired'||!Number.isFinite(item.finishedAt)||range.error)return false;var day=historyDay(item.finishedAt);return day>=range.from&&day<=range.to;}),visible=(todoTab==='history'?history:pending).filter(todoStatusMatches);
     var tabs='<nav class="wc-todo-tabs" aria-label="我的待办"><button type="button" class="'+(todoTab==='pending'?'is-active':'')+'" data-wc-todo-tab="pending">待办 <i>'+pending.length+'</i></button><button type="button" class="'+(todoTab==='history'?'is-active':'')+'" data-wc-todo-tab="history">历史 <i>'+history.length+'</i></button></nav>';
     var rows=visible.length?(todoTab==='history'?renderHistory(visible):visible.map(todoCard).join('')):query||todoFilterChips().length?emptyStatus():'<p class="wc-empty wc-todo-empty">'+(todoTab==='history'?'暂无待办记录':'暂无待办')+'</p>';
-    if(todoPatientScoped&&!visible.length&&!scoped.some(function(item){return todoTab==='pending'?item.status==='pending'||item.status==='in_progress':item.status==='completed'||item.status==='expired';}))rows='<div class="wc-empty wc-todo-empty wc-patient-empty"><p>'+(!todoPatientId?'暂无法获取当前患者的待办':todoTab==='pending'?'当前患者暂无待办':'当前患者暂无历史记录')+'</p><button type="button" data-wc-all-patients>查看全部待办</button></div>';
+    if(todoPatientScoped&&!visible.length&&!scoped.some(function(item){return todoTab==='pending'?item.status==='pending'||item.status==='in_progress':item.status==='completed'||item.status==='expired';}))rows='<div class="wc-empty wc-todo-empty wc-patient-empty"><p>'+(!todoPatientId?'暂无法获取当前患者的待办':todoTab==='pending'?'当前患者暂无待办':'当前患者暂无历史记录')+'</p>'+(hubNavigation?'':'<button type="button" data-wc-all-patients>查看全部待办</button>')+'</div>';
     else if(!todoPatientScoped&&todoTab==='pending'&&todoType==='conversation'&&!visible.length&&!query&&todoStatus.pending==='all')rows=transferHistoryEmpty()||rows;
     app.innerHTML='<section class="wc-todos-surface"'+(todoHelpOpen||todoFilterDraft?' inert aria-hidden="true"':'')+'>'+header('我的待办',todoOrigin==='#notifications/my-todos'?'notifications':todoPatientId&&current&&current.patientId===todoPatientId?'chat':'messages')+tabs+todoFilterToolbar()+'<section class="wc-todo-list wc-my-todo-list'+(todoTab==='history'?' is-history':'')+'" aria-label="'+(todoTab==='history'?'待办历史':'待办列表')+'">'+rows+'</section></section>'+todoFilterDialog()+statusDialog();
     var list=app.querySelector('.wc-todo-list');if(list)list.scrollTop=scroll;
     if(todoHelpOpen){var body=app.querySelector('.wc-status-body');if(body)body.scrollTop=helpScroll;app.querySelector('[data-wc-status-close]').focus({preventScroll:true});}
     else if(todoFilterDraft){var nextBody=app.querySelector('.wc-filter-body');if(nextBody)nextBody.scrollTop=filterScroll;var control=filterField?app.querySelector('[data-wc-filter-field="'+filterField+'"][value="'+filterValue+'"]'):filterId?document.getElementById(filterId):null;(control||app.querySelector('[data-wc-filter-close]')).focus({preventScroll:true});}
     else if(restore){var input=app.querySelector('#wc-todo-search');input.focus({preventScroll:true});try{input.setSelectionRange(selection,selection);}catch(error){}}
-    document.title='我的待办 · 企微插件手机预览';
+    syncTitle('我的待办');
   }
   function showFollowup(id){
     var task=todos.get(id);currentPage='todo-followup';pageHost.hidden=true;if(!task||task.type!=='followup'||todoPatientScoped&&(!todoPatientId||task.patientId!==todoPatientId)){app.innerHTML=header('我的待办','todos')+'<p class="wc-empty">此待办已不可用</p>';return;}
     var closed=task.status==='completed',followup=task.followup||{},notes=(task.notes||[]).filter(function(note){return note.kind==='followup';});
-    app.innerHTML=header(closed?'跟进记录':'填写跟进','todos')+'<section class="wc-followup-detail" data-followup-task="'+esc(task.id)+'"><article class="wc-followup-task"><header><strong>'+esc(task.patient)+'</strong><span class="wc-my-todo-status is-'+esc(task.status)+'">'+todoLabel(task.status,task.type)+'</span></header>'+followupContext(task)+'<h3>'+esc(task.title)+'</h3><dl>'+(followup.triggerDate?'<dt>触发日期</dt><dd>'+esc(followup.triggerDate)+'</dd>':'')+(followup.missingDates&&followup.missingDates.length?'<dt>缺记录日期</dt><dd>'+esc(followup.missingDates.join('、'))+'</dd>':'')+'</dl></article>'+(closed?'<section class="wc-followup-record"><h3>处理记录</h3>'+notes.map(function(note){return '<article><p>'+esc(note.content||note.text||'')+'</p><time>'+receptionTime(note.createdAt||task.finishedAt)+'</time></article>';}).join('')+(!notes.length?'<p>'+esc(task.resultLabel||'已完成')+'</p>':'')+'</section>':'<form data-wc-followup-form><label for="wc-followup-note">跟进备注 <b>*</b></label><textarea id="wc-followup-note" name="note" rows="6" maxlength="1000" placeholder="记录本次联系情况或核实结果" required>'+esc(followupDrafts[id]||'')+'</textarea><p class="wc-followup-error" role="alert"'+(followupError?'':' hidden')+'>'+esc(followupError)+'</p><button type="submit" data-wc-followup-submit'+((followupDrafts[id]||'').trim()?'':' disabled')+'>确认跟进</button></form>')+'</section>';document.title=(closed?'跟进记录':'填写跟进')+' · 我的待办';
+    app.innerHTML=header(closed?'跟进记录':'填写跟进','todos')+'<section class="wc-followup-detail" data-followup-task="'+esc(task.id)+'"><article class="wc-followup-task"><header><strong>'+esc(task.patient)+'</strong><span class="wc-my-todo-status is-'+esc(task.status)+'">'+todoLabel(task.status,task.type)+'</span></header>'+followupContext(task)+'<h3>'+esc(task.title)+'</h3><dl>'+(followup.triggerDate?'<dt>触发日期</dt><dd>'+esc(followup.triggerDate)+'</dd>':'')+(followup.missingDates&&followup.missingDates.length?'<dt>缺记录日期</dt><dd>'+esc(followup.missingDates.join('、'))+'</dd>':'')+'</dl></article>'+(closed?'<section class="wc-followup-record"><h3>处理记录</h3>'+notes.map(function(note){return '<article><p>'+esc(note.content||note.text||'')+'</p><time>'+receptionTime(note.createdAt||task.finishedAt)+'</time></article>';}).join('')+(!notes.length?'<p>'+esc(task.resultLabel||'已完成')+'</p>':'')+'</section>':'<form data-wc-followup-form><label for="wc-followup-note">跟进备注 <b>*</b></label><textarea id="wc-followup-note" name="note" rows="6" maxlength="1000" placeholder="记录本次联系情况或核实结果" required>'+esc(followupDrafts[id]||'')+'</textarea><p class="wc-followup-error" role="alert"'+(followupError?'':' hidden')+'>'+esc(followupError)+'</p><button type="submit" data-wc-followup-submit'+((followupDrafts[id]||'').trim()?'':' disabled')+'>确认跟进</button></form>')+'</section>';syncTitle(closed?'跟进记录':'填写跟进','我的待办');
   }
   function followupContext(task){
     var phone=String(task.phone==null?'':task.phone).trim(),full=/^\d{11}$/.test(phone),visible=followupPhoneTask===followupPhoneKey(task)&&full;
@@ -253,8 +298,9 @@
   function showChat(){
     currentPage='';pageHost.hidden=true;if(phoneScreen)phoneScreen.classList.remove('wc-source-patient');
     if(!current){showMessages();return;}
-    app.innerHTML=header(current.name,'messages')+'<section class="wc-thread" aria-label="与'+esc(current.name)+'的1v1对话"><time>09:18</time>'+current.messages.map(function(message){return '<article class="wc-message'+(message.self?' is-self':'')+'"><span class="wc-avatar" aria-hidden="true">'+(message.self?'我':esc(current.name[0]))+'</span><p class="wc-bubble">'+esc(message.text)+'</p></article>';}).join('')+'</section><nav class="wc-plugin-nav" aria-label="会话快捷入口"><button type="button" data-wc-action="todos"><i class="wc-entry-icon wc-entry-icon--todo" aria-hidden="true">✓</i><span>我的待办</span></button><button type="button" data-wc-action="personal-tags"><i class="wc-entry-icon wc-tags-entry" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4h8l10 10-7 7L3 10Z"/><circle cx="7.5" cy="8" r="1"/></svg></i><span>个人标签</span></button>'+availableTabs().map(function(tab){return '<button type="button" data-wc-page="'+tab.id+'">'+'<i class="wc-entry-icon wc-entry-icon--'+({'patient-profile':'archive','ai-summary':'summary','quick-replies':'reply','patient-followups':'followup','patient-handoffs':'handoff'}[tab.builtin||tab.id]||'archive')+'" aria-hidden="true"></i><span>'+esc(tab.name)+'</span></button>';}).join('')+'</nav><form class="wc-composer"><textarea maxlength="500" rows="1" aria-label="消息内容" placeholder="输入消息">'+esc(drafts[current.id]||'')+'</textarea><button type="submit"'+((drafts[current.id]||'').trim()?'':' disabled')+'>发送</button></form><p class="wc-message-feedback" role="status" hidden></p>';
-    var thread=app.querySelector('.wc-thread');thread.scrollTop=thread.scrollHeight;document.title=current.name+' · 企微插件手机预览';
+    app.innerHTML=header(current.name,'messages')+'<section class="wc-thread" aria-label="与'+esc(current.name)+'的1v1对话"><time>09:18</time>'+current.messages.map(function(message){return '<article class="wc-message'+(message.self?' is-self':'')+'"><span class="wc-avatar" aria-hidden="true">'+(message.self?'我':esc(current.name[0]))+'</span><p class="wc-bubble">'+esc(message.text)+'</p></article>';}).join('')+'</section><nav class="wc-plugin-nav" aria-label="会话快捷入口"><a class="wc-hub-entry" data-wc-hub-entry href="'+esc(doctorHubHash(current.patientId))+'"><i class="wc-entry-icon wc-entry-icon--handoff" aria-hidden="true">✚</i><span>医生工作台</span></a><button type="button" data-wc-action="todos"><i class="wc-entry-icon wc-entry-icon--todo" aria-hidden="true">✓</i><span>我的待办</span></button><button type="button" data-wc-action="personal-tags"><i class="wc-entry-icon wc-tags-entry" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4h8l10 10-7 7L3 10Z"/><circle cx="7.5" cy="8" r="1"/></svg></i><span>个人标签</span></button>'+availableTabs().map(function(tab){return '<button type="button" data-wc-page="'+tab.id+'">'+'<i class="wc-entry-icon wc-entry-icon--'+({'patient-profile':'archive','ai-summary':'summary','quick-replies':'reply','patient-followups':'followup','patient-handoffs':'handoff'}[tab.builtin||tab.id]||'archive')+'" aria-hidden="true"></i><span>'+esc(tab.name)+'</span></button>';}).join('')+'</nav><form class="wc-composer"><textarea maxlength="500" rows="1" aria-label="消息内容" placeholder="输入消息">'+esc(drafts[current.id]||'')+'</textarea><button type="submit"'+((drafts[current.id]||'').trim()?'':' disabled')+'>发送</button></form><p class="wc-message-feedback" role="status" hidden></p>';
+    if(hubNavigation)app.querySelector('[data-wc-action="personal-tags"]').remove();
+    var thread=app.querySelector('.wc-thread');thread.scrollTop=thread.scrollHeight;syncTitle(current.name);
   }
   function renderHandoffsPage(){
     var task=handoffTaskForCurrent(),at=task?task.assignedAt:handoffPreviewAt,busy=task&&task.phase==='returning_ai',failed=task&&task.phase==='return_failed',canControl=!task||task.doctorId===reception.actor().doctorId;
@@ -271,7 +317,7 @@
     var personIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>';
     pageHost.innerHTML='<section class="wc-handoff-page ho-panel" aria-label="患者交接时间轴">'+window.PatientHandoffs.renderContext({patientName:current.name,sceneName:current.scene})+'<div class="wc-handoff-patient ho-toolbar"><div class="ho-owner"><span class="ho-owner-avatar" aria-hidden="true">'+(isAi?'✦':personIcon)+'</span><div><small class="ho-owner-label">当前接待</small><strong class="ho-owner-name">'+esc(owner)+'</strong></div></div><button type="button" class="wc-handoff-ai-button" data-handoff-operation="'+(isAi?'takeover':'return-ai')+'" '+(busy?'disabled aria-busy="true"':!canControl?'disabled title="请由当前接收医生操作"':'')+'>'+(busy?'<span class="wc-handoff-spinner" aria-hidden="true"></span>转交中…':isAi?'人工接手':failed?'重试回接':'转AI <span aria-hidden="true">→</span>')+'</button></div>'+window.PatientHandoffs.renderTimeline(events)+'</section>';
     pageHost.querySelector('.wc-handoff-page').scrollTop=scroll;
-    document.title='患者交接 · 企微插件手机预览';
+    syncTitle('患者交接');
   }
   function clearHandoffFeedback(){
     if(handoffFeedbackTimer)window.clearTimeout(handoffFeedbackTimer);handoffFeedbackTimer=null;
@@ -312,7 +358,7 @@
   function openPage(key){
     if(!current)return;
     var selectedTab=availableTabs().filter(function(tab){return tab.id===key;})[0];
-    if(!selectedTab){history.replaceState(null,'','#chat/'+current.id);showChat();return;}
+    if(!selectedTab){history.replaceState(history.state,'','#chat/'+current.id);showChat();return;}
     pageHost.querySelectorAll('.wc-external-page').forEach(function(link){link.remove();});
     pageHost.querySelectorAll('.wc-patient-back').forEach(function(button){button.remove();});
     pageHost.querySelectorAll('.wc-patient-archive').forEach(function(panel){panel.remove();});
@@ -333,7 +379,7 @@
       }
       var frame=document.createElement('iframe');frame.title=selectedTab.name+' · '+current.name;frame.src=url.href;frame.setAttribute('data-wc-frame',key);frame.setAttribute('referrerpolicy','same-origin');pageHost.appendChild(frame);frames[key]=frame;
     }
-    document.title=selectedTab.name+' · 企微插件手机预览';
+    syncTitle(selectedTab.name);
   }
   function archiveConversation(){
     return Object.assign({},current,{type:'私聊',gender:'男',age:'58',date:'2026-10-23',tags:window.WecomPatientTags.labels(window.PatientTags.getPatient(current.id))});
@@ -385,8 +431,8 @@
   }
   function openPersonalTagManagement(){
     if(!window.WecomPatientTags||!window.PatientTags)return;var person=current;
-    currentPage='personal-tags';pageHost.hidden=false;app.innerHTML=header('个人标签',person?'chat':'messages');pageHost.innerHTML='';
-    window.WecomPatientTags.open({container:pageHost,model:window.PatientTags,inline:true,manageOnly:true,onClose:function(){navigate(person?'#chat/'+person.id:'#messages');}});
+    currentPage='personal-tags';pageHost.hidden=false;app.innerHTML=header(hubNavigation?hubFeatures['personal-tags'].title:'个人标签',person?'chat':'messages');pageHost.innerHTML='';
+    window.WecomPatientTags.open({container:pageHost,model:window.PatientTags,inline:true,manageOnly:true,onClose:function(){navigate(hubNavigation||(person?'#chat/'+person.id:'#messages'));}});
   }
   function renderPatientArchive(){
     if(!current||!window.ChatPatientArchive){pageHost.innerHTML='<p class="wc-loading">患者档案加载中…</p>';return;}
@@ -405,7 +451,12 @@
     var ctx=window.ChatPatientArchive.context(archiveConversation(),current.doctor,current.scene);
     // Synthetic demo birthday: the header derives age from this date; records without
     // a birthday keep the age label hidden.
-    if(!archiveBasicDraft)archiveBasicDraft={name:current.name,gender:'男',phone:current.name==='王德华'?'138****5605':'139****8821',birthDate:current.name==='王德华'?'1968-06-15':'',height:'',diagnosis:'2型糖尿病'};
+    if(!archiveBasicDraft){
+      var contact=todos.list({patientId:current.patientId,type:'followup'}).find(function(task){return /^\d{11}$/.test(task.phone);});
+      var phone=contact?contact.phone:'',firstDemo=current.patientId==='patient-demo-1';
+      archiveBasicDraft={name:current.name,gender:current.gender||'男',phone:phone?phone.slice(0,3)+'****'+phone.slice(-4):'未填写',
+        fullPhone:phone,birthDate:firstDemo?'1968-06-15':'',height:'',diagnosis:firstDemo?'2型糖尿病':''};
+    }
     var basic=archiveBasicDraft;
     var contentOverride;
     if(archiveFileOriginal){
@@ -416,7 +467,7 @@
       var editEvent=window.ChatPatientArchive.findTimelineEvent(ctx,archiveEditMode);
       contentOverride=window.ChatPatientArchive.renderTimelineEdit(editEvent,archiveEditMode,'wecom-archive');
     }
-    var panel=window.ChatPatientArchive.render(ctx,archiveTab,0, true,archiveTabsExpanded,false,basic,archiveTimelineDetail,'wecom-archive',contentOverride);
+    var panel=window.ChatPatientArchive.render(ctx,archiveTab,0, true,archiveTabsExpanded,archivePhoneVisible,basic,archiveTimelineDetail,'wecom-archive',contentOverride);
     pageHost.innerHTML='<div class="wc-patient-archive" aria-label="患者档案">'+panel+'</div>';
     window.ChatPatientArchive.mountTimelineUploads(pageHost,function(){
       return current?window.ChatPatientArchive.context(archiveConversation(),current.doctor,current.scene):null;
@@ -474,40 +525,214 @@
     archiveBasicDraft[key]=field.value||'';
     renderPatientArchive();
   }
+  var hubFeatures={
+    profile:{title:'患者档案',page:'patient-profile'},
+    summary:{title:'AI小结',page:'ai-summary',file:'ai-summary.html'},
+    handoff:{title:'患者交接',page:'patient-handoffs'},
+    todos:{title:'我的待办',allowWithoutPatient:true},'quick-replies':{title:'快捷回复',page:'quick-replies',file:'quick-replies.html'},
+    'personal-tags':{title:'标签管理',allowWithoutPatient:true}
+  };
+  function doctorHubHash(pid,view){return '#doctor-hub'+(view==='assistant'?'/assistant':'')+(pid===null?'':'?pid='+encodeURIComponent(pid));}
+  function isAssistantHub(hash){return hash.split('?')[0]==='#doctor-hub/assistant';}
+  function todoHubParams(pid){
+    var params=new URLSearchParams({hub:hubNavigation.includes('?')?'patient':'global'});
+    if(isAssistantHub(hubNavigation))params.set('hubView','assistant');
+    if(pid)params.set('pid',pid);
+    return params;
+  }
+  function hubPatient(pid){
+    var chat=people.find(function(person){return person.patientId===pid;});
+    if(chat)return chat;
+    var group=todos.patientContext({groupId:'group-demo-diabetes'});
+    return group&&group.patientId===pid?group:null;
+  }
+  function hubFrame(key,title,url){
+    var frame=document.createElement('iframe');
+    frame.title=title;frame.src=url.href;frame.dataset.wcFrame=key;frame.referrerPolicy='same-origin';
+    pageHost.replaceChildren(frame);frames[key]=frame;pageHost.hidden=false;currentPage=key;
+  }
+  function hubURL(file,patient){
+    var url=new URL(file,location.href);
+    url.searchParams.set('embedded','1');url.searchParams.set('host','wecom-preview');
+    url.searchParams.set('sidebarEnv',window.SidebarConfig.environment());
+    url.searchParams.set('projectId',reminderActor.projectId);url.searchParams.set('doctorId',reminderActor.doctorId);
+    url.searchParams.set('doctor',patient&&patient.doctor||reminderActor.name);
+    if(patient){
+      url.searchParams.set('pid',patient.patientId);
+      url.searchParams.set('patient',patient.name);
+      if(patient.scene)url.searchParams.set('scene',patient.scene);
+    }
+    return url;
+  }
+  function showDoctorHub(pid,view){
+    var assistant=view==='assistant';
+    hubPid=pid;
+    var patient=hubPatient(pid);
+    current=patient&&patient.id?patient:null;
+    clearFrames();phoneScreen.classList.remove('wc-source-patient');
+    var url=hubURL(assistant?'doctor-hub-assistant.html':'doctor-hub.html',patient);
+    if(pid!==null)url.searchParams.set('pid',pid);
+    // A fragment flags host navigation without changing the saved conversation key.
+    if(assistant&&!nativeHeaderHost)url.hash='host-app-nav';
+    app.innerHTML=header(assistant?'AI 助手':'医生工作台',current?'chat':'messages',
+      assistant?{directoryBack:doctorHubHash(pid)}:undefined);
+    hubFrame('doctor-hub',(assistant?'功能助手':'功能目录')+(patient?' · '+patient.name:''),url);
+    syncTitle(assistant?'AI 助手':'医生工作台');
+  }
+  function handleHubLaunch(data){
+    if(data&&data.type==='doctor-hub-view'&&(data.view==='directory'||data.view==='assistant')){
+      var nextTab=doctorHubHash(hubPid,data.view);
+      if(nextTab!==location.hash){
+        if(data.view==='assistant'){
+          navigate(nextTab);
+        }else if(previewEntry?.from===nextTab){
+          history.back();
+        }else{
+          history.replaceState(history.state,'',nextTab);
+          route();
+        }
+      }
+      return;
+    }
+    if(!data||data.type!=='doctor-hub-open'||!Object.hasOwn(hubFeatures,data.feature))return;
+    var pid=data.pid||null;
+    if((hubPid!==null&&(!hubPatient(hubPid)||pid!==hubPid))||(pid!==null&&!hubPatient(pid)))return;
+    if(pid===null&&!hubFeatures[data.feature].allowWithoutPatient)return;
+    var params=new URLSearchParams();
+    if(pid!==null)params.set('pid',pid);
+    if(hubPid===null)params.set('global','1');
+    if(isAssistantHub(location.hash))params.set('hubView','assistant');
+    navigate('#doctor-hub/'+data.feature+(params.size?'?'+params.toString():''));
+  }
+  app.addEventListener('click',function(event){
+    var directoryLink=event.target.closest('[data-wc-hub-directory]');
+    if(!directoryLink||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    handleHubLaunch({type:'doctor-hub-view',view:'directory'});
+  });
+  function openTodoConversation(button){
+    var person=button.getAttribute('data-wc-todo-person');
+    if(!hubNavigation){navigate('#chat/'+person);return;}
+    var task=todos.get(button.getAttribute('data-wc-todo-id'));
+    if(!task||task.person!==person||(todoPatientScoped&&task.patientId!==todoPatientId))return;
+    var params=new URLSearchParams({pid:task.patientId,from:'todos',hub:hubNavigation.includes('?')?'patient':'global'});
+    if(isAssistantHub(hubNavigation))params.set('hubView','assistant');
+    if(todoPatientScoped&&params.get('hub')==='global')params.set('scope','patient');
+    navigate('#chat/'+encodeURIComponent(person)+'?'+params.toString());
+  }
+  function showHubRoute(feature,params,entry){
+    // A supplied but unresolved or conflicting context remains patient-scoped.
+    var ids=[];
+    [params,entry].forEach(function(source){
+      source.getAll('pid').forEach(function(id){ids.push(id);});
+      source.getAll('groupId').forEach(function(id){
+        var patient=todos.patientContext({groupId:id});
+        ids.push(patient?patient.patientId:'');
+      });
+    });
+    var pid=ids.length?(ids.every(function(id){return id===ids[0];})?ids[0]:''):null;
+    if(entry.has('pid')||entry.has('groupId')||params.has('groupId')){
+      var canonical=new URL(location.href);
+      canonical.searchParams.delete('pid');canonical.searchParams.delete('groupId');params.delete('groupId');
+      if(pid!==null)params.set('pid',pid);
+      canonical.hash='doctor-hub'+(feature?'/'+feature:'')+(params.size?'?'+params.toString():'');
+      history.replaceState(history.state,'',canonical.href);
+    }
+    var patient=hubPatient(pid);
+    if(feature==='assistant'){showDoctorHub(pid,'assistant');return;}
+    if(!feature||!Object.hasOwn(hubFeatures,feature)||(pid!==null&&!patient)||
+        (pid===null&&!hubFeatures[feature].allowWithoutPatient)){
+      showDoctorHub(pid);return;
+    }
+    hubNavigation=doctorHubHash(params.get('global')==='1'?null:pid,params.get('hubView'));
+    current=patient&&patient.id?patient:null;
+    clearFrames();pageHost.replaceChildren();phoneScreen.classList.remove('wc-source-patient');
+    var target=hubFeatures[feature];
+    if(feature==='todos'){
+      var todoParams=todoHubParams(pid);
+      history.replaceState(history.state,'','#todos?'+todoParams.toString());
+      restoreTodoScope(todoParams);
+      todoType='all';todoSearch='';todoStatus={pending:'all',history:'all'};todoTab='pending';historyPeriod='all';
+      showTodos();return;
+    }
+    if(feature==='personal-tags'){openPersonalTagManagement();return;}
+    app.innerHTML=header(target.title,'chat');pageHost.hidden=false;
+    currentPage=target.page;syncTitle(target.title);
+    if(feature==='profile'&&current){renderPatientArchive();return;}
+    if(feature==='handoff'&&current){renderHandoffsPage();return;}
+    if((feature==='handoff'||feature==='quick-replies')&&!current){
+      pageHost.innerHTML='<p class="wc-empty">当前患者暂无可用的企微私聊会话</p>';return;
+    }
+    var url=hubURL(target.file||'卓睦鸟患管平台-交互原型.html',patient);
+    url.searchParams.set('from','doctor-hub');
+    if(feature==='profile'){url.searchParams.set('standalone','patient-profile');url.hash='aggregate-chat';}
+    hubFrame(target.page,patient?target.title+' · '+patient.name:target.title,url);
+  }
   function isTodoListRoute(){return location.hash.split('?')[0]==='#todos';}
   function patientTodoHash(patient){return patient&&patient.patientId?'#todos?patientId='+encodeURIComponent(patient.patientId)+'&patientName='+encodeURIComponent(patient.name||''):'#todos';}
-  function todoListHash(){return todoPatientId?patientTodoHash({patientId:todoPatientId,name:todoPatientName}):todoPatientScoped?'#todos?patientScoped=1':'#todos';}
+  function todoListHash(){if(hubNavigation)return '#todos?'+todoHubParams(todoPatientId).toString();return todoPatientId?patientTodoHash({patientId:todoPatientId,name:todoPatientName}):todoPatientScoped?'#todos?patientScoped=1':'#todos';}
   function todoScopedTasks(){return todoPatientScoped&&!todoPatientId?[]:todos.list({patientId:todoPatientId});}
   function todoDetailHash(id){var scope=todoListHash().split('?')[1];return '#todo/'+encodeURIComponent(id)+(scope?'?'+scope:'');}
   function followupIdFromHash(){return decodeURIComponent(location.hash.split('?')[0].split('/').slice(1).join('/'));}
-  function restoreTodoScope(params){todoPatientId=String(params.get('patientId')||'').trim();todoPatientScoped=!!todoPatientId||params.get('patientScoped')==='1';var patientRecord=todoPatientId&&todos.list({patientId:todoPatientId})[0],patient=people.find(function(row){return row.patientId===todoPatientId;});todoPatientName=patientRecord?patientRecord.patient:patient?patient.name:String(params.get('patientName')||'');}
+  function restoreTodoScope(params){todoPatientId=String((params.has('pid')?params.get('pid'):params.get('patientId'))||'').trim();todoPatientScoped=params.has('pid')||!!todoPatientId||params.get('patientScoped')==='1';var patientRecord=todoPatientId&&todos.list({patientId:todoPatientId})[0],patient=hubNavigation?hubPatient(todoPatientId):people.find(function(row){return row.patientId===todoPatientId;});todoPatientName=patientRecord?patientRecord.patient:patient?patient.name:String(params.get('patientName')||'');}
 
   function navigate(hash){if(location.hash===hash)route();else location.hash=hash;}
   function route(){
+    syncPreviewHistory();
+    renderRoute();
+    renderedHash=location.hash;
+  }
+  function renderRoute(){
     if(window.WecomPatientTags)window.WecomPatientTags.destroy();
-    todoHelpOpen=false;todoFilterDraft=null;followupPhoneTask='';routeVersion++;clearHandoffFeedback();
+    hubNavigation='';hubPid=null;todoHelpOpen=false;todoFilterDraft=null;followupPhoneTask='';routeVersion++;clearHandoffFeedback();
     if(phoneScreen)phoneScreen.classList.remove('wc-handoff-leaving');app.classList.remove('wc-handoff-arriving');
     var routeHash=location.hash.replace(/^#/,''),routeParams=new URLSearchParams(routeHash.split('?')[1]||''),parts=routeHash.split('?')[0].split('/'),person=people.filter(function(p){return p.id===parts[1];})[0];
+    var entryParams=new URLSearchParams(location.search);
+    if(parts[0]==='chat'&&(routeParams.has('pid')||entryParams.has('pid'))){
+      var chatIds=routeParams.getAll('pid').concat(entryParams.getAll('pid'));
+      if(!person||!chatIds.every(function(id){return id===person.patientId;})){
+        clearFrames();current=null;currentPage='';pageHost.replaceChildren();pageHost.hidden=true;
+        hubNavigation=doctorHubHash(chatIds.every(function(id){return id===chatIds[0];})?chatIds[0]:'');
+        app.innerHTML=header('患者会话','messages')+'<p class="wc-empty">此会话与当前患者不匹配</p>';
+        syncTitle('患者会话');return;
+      }
+      hubNavigation=doctorHubHash(person.patientId,routeParams.get('hubView'));
+      if(routeParams.get('from')==='todos'){
+        var backParams=new URLSearchParams({hub:routeParams.get('hub')==='global'?'global':'patient'});
+        if(backParams.get('hub')==='patient'||routeParams.get('scope')==='patient')backParams.set('pid',person.patientId);
+        if(routeParams.get('hubView')==='assistant')backParams.set('hubView','assistant');
+        hubNavigation='#todos?'+backParams.toString();
+      }
+    }
+    if(parts[0]==='doctor-hub'||(!parts[0]&&entryParams.has('pid'))){
+      showHubRoute(parts[1],routeParams,entryParams);
+      return;
+    }
+    if((parts[0]==='todos'||parts[0]==='todo')&&routeParams.has('hub')){
+      var scoped=routeParams.has('pid'),pid=routeParams.get('pid');
+      if((scoped&&!hubPatient(pid))||(!scoped&&routeParams.get('hub')!=='global')){showDoctorHub(pid||'');return;}
+      hubNavigation=doctorHubHash(routeParams.get('hub')==='global'?null:pid,routeParams.get('hubView'));
+    }
     if(routeVersion===1&&(parts[0]==='todos'||!parts[0])){
-      var entryParams=new URLSearchParams(location.search),contextKeys=['patientId','patientName','patientScoped','groupId'];
+      var contextKeys=['patientId','patientName','patientScoped','groupId'];
       if(!routeParams.get('patientId')&&!routeParams.get('groupId'))contextKeys.forEach(function(key){if(!routeParams.has(key)&&entryParams.has(key))routeParams.set(key,entryParams.get(key));});
-      if(contextKeys.some(function(key){return entryParams.has(key);})){var entryUrl=new URL(location.href);contextKeys.forEach(function(key){entryUrl.searchParams.delete(key);});if(routeParams.get('patientId')||routeParams.get('groupId')||routeParams.get('patientScoped')==='1'||parts[0]==='todos'){entryUrl.hash='todos'+(routeParams.toString()?'?'+routeParams.toString():'');parts=['todos'];}history.replaceState(null,'',entryUrl.href);}
+      if(contextKeys.some(function(key){return entryParams.has(key);})){var entryUrl=new URL(location.href);contextKeys.forEach(function(key){entryUrl.searchParams.delete(key);});if(routeParams.get('patientId')||routeParams.get('groupId')||routeParams.get('patientScoped')==='1'||parts[0]==='todos'){entryUrl.hash='todos'+(routeParams.toString()?'?'+routeParams.toString():'');parts=['todos'];}history.replaceState(history.state,'',entryUrl.href);}
     }
     if(parts[0]==='todos'&&routeParams.get('groupId')){
       var groupPatient=todos.patientContext({groupId:routeParams.get('groupId')});routeParams.delete('groupId');routeParams.set('patientScoped','1');routeParams.delete('patientId');routeParams.delete('patientName');
       if(groupPatient){routeParams.set('patientId',groupPatient.patientId);routeParams.set('patientName',groupPatient.name);}
-      var groupEntryUrl=new URL(location.href);groupEntryUrl.hash='todos?'+routeParams.toString();history.replaceState(null,'',groupEntryUrl.href);
+      var groupEntryUrl=new URL(location.href);groupEntryUrl.hash='todos?'+routeParams.toString();history.replaceState(history.state,'',groupEntryUrl.href);
     }
     if(parts[0]==='personal-tags'){if(person&&current!==person){clearFrames();current=person;}openPersonalTagManagement();}
-    else if(parts[0]==='tags'&&person){if(current!==person){clearFrames();current=person;}history.replaceState(null,'','#personal-tags');openPersonalTagManagement();}
+    else if(parts[0]==='tags'&&person){if(current!==person){clearFrames();current=person;}history.replaceState(history.state,'','#personal-tags');openPersonalTagManagement();}
     else if((parts[0]==='chat'||parts[0]==='page')&&person){if(current!==person){clearFrames();current=person;}person.unread=0;if(parts[0]==='page'&&parts[2])openPage(parts[2]);else showChat();}
     else if(parts[0]==='notifications'&&parts[1]==='my-todos'){showNotifications();}
-    else if(parts[0]==='group'&&parts[1]==='doctor-reception'){history.replaceState(null,'','#notifications/my-todos');showNotifications();}
+    else if(parts[0]==='group'&&parts[1]==='doctor-reception'){history.replaceState(history.state,'','#notifications/my-todos');showNotifications();}
     else if(parts[0]==='todos'){restoreTodoScope(routeParams);showTodos();}
     else if(parts[0]==='todo'){restoreTodoScope(routeParams);showFollowup(decodeURIComponent(parts.slice(1).join('/')));}
     else{showMessages();}
   }
-  app.addEventListener('click',function(event){if(handleTodoFilterClick(event))return;if(event.target.closest('[data-wc-status-help]')){openStatusHelp();return;}if(event.target.closest('[data-wc-status-close]')||event.target.classList.contains('wc-status-backdrop')){closeStatusHelp();return;}if(todoHelpOpen||todoFilterDraft)return;if(event.target.closest('[data-wc-followup-phone-toggle]')){var phoneId=followupIdFromHash(),phoneTask=todos.get(phoneId);if(!phoneTask||!/^\d{11}$/.test(String(phoneTask.phone||'').trim()))return;var phoneKey=followupPhoneKey(phoneTask);followupPhoneTask=followupPhoneTask===phoneKey?'':phoneKey;showFollowup(phoneId);var phoneButton=app.querySelector('[data-wc-followup-phone-toggle]');if(phoneButton)phoneButton.focus({preventScroll:true});return;}if(event.target.closest('[data-wc-transfer-history]')){todoTab='history';historyPeriod='all';todoStatus.history='all';showTodos();return;}if(event.target.closest('[data-wc-clear-status]')){todoStatus[todoTab]='all';todoType='all';todoSearch='';historyPeriod='all';showTodos();return;}if(event.target.closest('[data-wc-notification]')){navigate('#notifications/my-todos');return;}if(event.target.closest('[data-wc-notification-todos]')){event.preventDefault();todoOrigin='#notifications/my-todos';todoTab='pending';todoType='all';todoSearch='';todoStatus.pending='all';navigate('#todos');return;}var followup=event.target.closest('[data-wc-followup-id]');if(followup){var followupId=followup.getAttribute('data-wc-followup-id'),followupTask=todos.get(followupId);followupError='';navigate(todoDetailHash(followupId));return;}var retry=event.target.closest('[data-wc-retry-return]'),person=event.target.closest('[data-wc-person]'),todo=event.target.closest('[data-wc-todo-person]'),todoTabButton=event.target.closest('[data-wc-todo-tab]'),page=event.target.closest('[data-wc-page]'),action=event.target.closest('[data-wc-action]');if(retry){retryReception(retry.getAttribute('data-wc-retry-return'));}else if(person)navigate('#chat/'+person.getAttribute('data-wc-person'));else if(todoTabButton){todoTab=todoTabButton.getAttribute('data-wc-todo-tab')||'pending';showTodos();}else if(todo){navigate('#chat/'+todo.getAttribute('data-wc-todo-person'));}else if(page&&current)navigate('#page/'+current.id+'/'+page.getAttribute('data-wc-page'));else if(action){var actionName=action.getAttribute('data-wc-action');if(actionName==='todos-back'){navigate(todoListHash());return;}if(actionName==='personal-tags'){navigate('#personal-tags');return;}if(actionName==='notifications'){navigate('#notifications/my-todos');return;}if(actionName==='todos'){todoOrigin=current?'#chat/'+current.id:'#messages';todoTab='pending';todoType='all';todoSearch='';todoStatus.pending='all';navigate(patientTodoHash(current));return;}navigate(actionName==='chat'&&current?'#chat/'+current.id:actionName==='todos'?'#todos':'#messages');}});
+  app.addEventListener('click',function(event){if(handleTodoFilterClick(event))return;if(event.target.closest('[data-wc-status-help]')){openStatusHelp();return;}if(event.target.closest('[data-wc-status-close]')||event.target.classList.contains('wc-status-backdrop')){closeStatusHelp();return;}if(todoHelpOpen||todoFilterDraft)return;if(event.target.closest('[data-wc-followup-phone-toggle]')){var phoneId=followupIdFromHash(),phoneTask=todos.get(phoneId);if(!phoneTask||!/^\d{11}$/.test(String(phoneTask.phone||'').trim()))return;var phoneKey=followupPhoneKey(phoneTask);followupPhoneTask=followupPhoneTask===phoneKey?'':phoneKey;showFollowup(phoneId);var phoneButton=app.querySelector('[data-wc-followup-phone-toggle]');if(phoneButton)phoneButton.focus({preventScroll:true});return;}if(event.target.closest('[data-wc-transfer-history]')){todoTab='history';historyPeriod='all';todoStatus.history='all';showTodos();return;}if(event.target.closest('[data-wc-clear-status]')){todoStatus[todoTab]='all';todoType='all';todoSearch='';historyPeriod='all';showTodos();return;}if(event.target.closest('[data-wc-notification]')){navigate('#notifications/my-todos');return;}if(event.target.closest('[data-wc-notification-todos]')){event.preventDefault();todoOrigin='#notifications/my-todos';todoTab='pending';todoType='all';todoSearch='';todoStatus.pending='all';navigate('#todos');return;}var followup=event.target.closest('[data-wc-followup-id]');if(followup){var followupId=followup.getAttribute('data-wc-followup-id'),followupTask=todos.get(followupId);followupError='';navigate(todoDetailHash(followupId));return;}var retry=event.target.closest('[data-wc-retry-return]'),person=event.target.closest('[data-wc-person]'),todo=event.target.closest('[data-wc-todo-person]'),todoTabButton=event.target.closest('[data-wc-todo-tab]'),page=event.target.closest('[data-wc-page]'),action=event.target.closest('[data-wc-action]');if(retry){retryReception(retry.getAttribute('data-wc-retry-return'));}else if(person)navigate('#chat/'+person.getAttribute('data-wc-person'));else if(todoTabButton){todoTab=todoTabButton.getAttribute('data-wc-todo-tab')||'pending';showTodos();}else if(todo){openTodoConversation(todo);}else if(page&&current){var pageId=page.getAttribute('data-wc-page'),hubFeature=hubNavigation&&Object.keys(hubFeatures).find(function(key){return hubFeatures[key].page===pageId;});navigate(hubFeature?'#doctor-hub/'+hubFeature+'?pid='+encodeURIComponent(current.patientId):'#page/'+current.id+'/'+pageId);}else if(action){var actionName=action.getAttribute('data-wc-action');if(actionName==='todos-back'){navigate(todoListHash());return;}if(actionName==='personal-tags'){navigate('#personal-tags');return;}if(actionName==='notifications'){navigate('#notifications/my-todos');return;}if(actionName==='todos'){if(hubNavigation&&current){navigate('#doctor-hub/todos?pid='+encodeURIComponent(current.patientId));return;}todoOrigin=current?'#chat/'+current.id:'#messages';todoTab='pending';todoType='all';todoSearch='';todoStatus.pending='all';navigate(patientTodoHash(current));return;}navigate(actionName==='chat'&&current?'#chat/'+current.id:actionName==='todos'?'#todos':'#messages');}});
   pageHost.addEventListener('click',function(event){
     if(currentPage==='patient-handoffs'&&event.target.closest('.wc-handoff-ai-button')){if(event.target.closest('.wc-handoff-ai-button').disabled)return;if(event.target.closest('.wc-handoff-ai-button').dataset.handoffOperation==='takeover')takeOverConversation();else if(handoffTaskForCurrent())startAiHandoff();else returnUnassignedConversation();return;}
     if(currentPage!=='patient-profile')return;
@@ -590,7 +815,7 @@
       },1200);
     }
     else if(action==='chat-workbench-panel-toggle'){navigate('#chat/'+current.id);}
-    else if(action==='chat-patient-phone-toggle'){renderPatientArchive();}
+    else if(action==='chat-patient-phone-toggle'&&archiveBasicDraft&&archiveBasicDraft.fullPhone){archivePhoneVisible=!archivePhoneVisible;renderPatientArchive();}
   });
   pageHost.addEventListener('input',function(event){if(archiveTagModal&&event.target.matches('[data-wc-tag-search]')){archiveTagModal.query=event.target.value;renderArchiveTagModal();return;}if(healthModal&&event.target.closest&&event.target.closest('.wc-health-modal')){clearHealthField(event.target);syncHealthEntry();updateHealthEntryProgress();return;}if(event.target.matches&&event.target.matches('[data-basic-inline="birthDate"]'))updateBasicInline(event.target);});
   pageHost.addEventListener('change',function(event){
@@ -652,14 +877,30 @@
   app.addEventListener('input',function(event){if(event.target.id==='wc-followup-note'){var followupId=followupIdFromHash();followupDrafts[followupId]=event.target.value;app.querySelector('[data-wc-followup-submit]').disabled=!event.target.value.trim();}else if(event.target.id==='wc-search'){search=event.target.value;filterMessages();}else if(event.target.id==='wc-todo-search'){if(event.isComposing||todoSearchComposing){todoSearchComposing=true;todoSearchCompositionInput=event.target;return;}commitTodoSearch(event.target);}else if(event.target.matches('.wc-composer textarea')&&current){drafts[current.id]=event.target.value;app.querySelector('.wc-composer button').disabled=!event.target.value.trim();}});
   app.addEventListener('submit',function(event){if(event.target.matches('[data-wc-followup-form]')){event.preventDefault();submitFollowup();return;}if(!event.target.matches('.wc-composer')||!current)return;event.preventDefault();var text=(drafts[current.id]||'').trim();if(!text||text.length>500)return;current.messages.push({text:text,self:true});drafts[current.id]='';current.time='刚刚';current.unread=1;recordDoctorReply(text);showChat();app.querySelector('textarea').focus();});
   window.addEventListener('message',function(event){
-    if(event.origin!==location.origin||!current||!currentPage||!frames[currentPage]||event.source!==frames[currentPage].contentWindow)return;
+    if(currentPage==='doctor-hub'){
+      var hub=frames[currentPage];
+      if(!hub||event.source!==hub.contentWindow)return;
+      var localHub=location.protocol==='file:'&&new URL(hub.src).protocol==='file:'&&event.origin==='null';
+      if(event.origin===location.origin||localHub)handleHubLaunch(event.data);
+      return;
+    }
+    if(event.origin!==location.origin)return;
+    if(!current||!currentPage||!frames[currentPage]||event.source!==frames[currentPage].contentWindow)return;
     if(new URL(frames[currentPage].src).pathname.split('/').pop()!=='quick-replies.html')return;
     var data=event.data;if(!data||data.type!=='wecom-preview-send'||data.patient!==current.name||data.doctor!==current.doctor||data.scene!==current.scene||typeof data.text!=='string'||!data.text.trim()||data.text.length>10000)return;
-    current.messages.push({text:data.text,self:true});recordDoctorReply(data.text);current.time='刚刚';navigate('#chat/'+current.id);
+    current.messages.push({text:data.text,self:true});recordDoctorReply(data.text);current.time='刚刚';
+    var chatParams=new URLSearchParams();
+    if(hubNavigation)chatParams.set('pid',current.patientId);
+    if(isAssistantHub(hubNavigation))chatParams.set('hubView','assistant');
+    navigate('#chat/'+current.id+(chatParams.size?'?'+chatParams.toString():''));
   });
   window.addEventListener('sidebar-config-changed',function(){clearFrames();route();});
   window.PatientTags.subscribe(function(){if(current&&currentPage==='patient-profile'&&!window.WecomPatientTags.isOpen()){if(archiveTagModal){mergeArchiveTagDraft();renderArchiveTagModal();}else renderPatientArchive();}});
   todos.subscribe(function(event){if(reminderTimer)window.clearTimeout(reminderTimer);reminderTimer=window.setTimeout(function(){reminderTimer=null;syncReminders(false);},250);if(isTodoListRoute())showTodos();else if(currentPage==='todo-followup'){var id=followupIdFromHash(),task=todos.get(id);if(!task||task.status==='completed'||task.status==='closed')showFollowup(id);}});
   reception.subscribe(function(){if(currentPage==='patient-handoffs'&&current)renderHandoffsPage();});
-  syncReminders(true);window.addEventListener('hashchange',route);route();
+  syncReminders(true);window.addEventListener('hashchange',route);
+  window.addEventListener('popstate',function(){
+    if(location.hash===renderedHash)syncPreviewHistory();
+  });
+  route();
 })();

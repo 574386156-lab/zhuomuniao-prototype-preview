@@ -1,0 +1,6 @@
+#doctor-hub-return { display:flex; align-items:center; height:48px; padding:0 18px; background:#fff; border-bottom:1px solid #e1e8ee; box-sizing:border-box; }
+#doctor-hub-return a { display:inline-flex; align-items:center; min-height:44px; font:500 15px/1.4 system-ui,sans-serif; color:#1c5c82; text-decoration:none; }
+#doctor-hub-return a:hover { text-decoration:underline; }
+html.has-doctor-hub-return #ops-shell { top:48px; }
+.has-doctor-hub-return #personal-tags-app,.has-doctor-hub-return #my-todos-app { height:calc(100dvh - 48px); }
+.has-doctor-hub-return .cp-page-navigation,.has-doctor-hub-return .ops-patient-followups-page .qr-page-navigation { display:none; }

@@ -7,14 +7,16 @@
 </head>
 <body>
   <p><a id="ai-summary-entry" href="卓睦鸟患管平台-交互原型.html?standalone=ai-summary#aggregate-chat">打开AI小结</a></p>
+  <script src="./shared/doctor-hub-return.js"></script>
   <script>
     (function () {
       var params = new URLSearchParams(location.search);
       var target = new URL('卓睦鸟患管平台-交互原型.html', location.href);
       target.searchParams.set('standalone', 'ai-summary');
-      ['patient', 'doctor', 'scene', 'embedded', 'host', 'sidebarEnv'].forEach(function (key) {
-        if (params.has(key)) target.searchParams.set(key, params.get(key));
+      ['pid','from','doctorId','projectId','patient', 'doctor', 'scene', 'embedded', 'host', 'sidebarEnv'].forEach(function (key) {
+        params.getAll(key).forEach(function (value) { target.searchParams.append(key, value); });
       });
+      if (typeof carryDoctorHubReturn === 'function') window.carryDoctorHubReturn(target);
       target.hash = 'aggregate-chat';
       document.getElementById('ai-summary-entry').href = target.href;
       location.replace(target.href);

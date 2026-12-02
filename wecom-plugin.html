@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="shared/wecom-entry-icons.css">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="chat-profile/handoffs.css?v=20261118-manual-tabs-visible-v11">
-  <link rel="stylesheet" href="wecom-plugin.css?v=b17af9734a54">
+  <link rel="stylesheet" href="wecom-plugin.css?v=61dce1524771">
   <link rel="stylesheet" href="chat-profile/archive.css?v=20261117-timeline-upload-v1">
   <link rel="stylesheet" href="chat-profile/health.css?v=20261028-tabs-sticky-v1">
   <link rel="stylesheet" href="chat-profile/followups.css?v=20261029-followups-selected-v5">
@@ -26,10 +26,10 @@
   <script src="chat-profile/health.js?v=20261027-health-fit-v1"></script>
   <script src="chat-profile/followups.js?v=20261029-followups-selected-v5"></script>
   <script src="chat-profile/diagnoses.js?v=20261024-health-entry-v7"></script>
-  <script src="chat-profile/archive.js?v=20261119-stable-patient-id-v2"></script>
+  <script src="chat-profile/archive.js?v=4bc20df9844d"></script>
   <script src="shared/image-preview.js?v=20261027-image-preview-v1"></script>
   <script src="shared/clinic-audio.js?v=20261024-health-entry-v7"></script>
-  <script src="wecom-plugin.js?v=5fe32bc32fb4" defer></script>
+  <script src="wecom-plugin.js?v=6fe7ff79bd32" defer></script>
 </head>
 <body>
   <main class="preview-stage">
@@ -41,6 +41,14 @@
         <div class="phone-status" aria-hidden="true"><span>9:41</span><span>▮▮▮ ▰</span></div>
         <div id="wecom-app"></div>
         <div id="plugin-pages" hidden></div>
+        <nav class="wc-history-nav" aria-label="企微网页导航" hidden>
+          <button type="button" data-wc-history-back aria-label="后退" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg>
+          </button>
+          <button type="button" data-wc-history-forward aria-label="前进" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg>
+          </button>
+        </nav>
         <div class="phone-home" aria-hidden="true"><span></span></div>
       </div>
     </section>

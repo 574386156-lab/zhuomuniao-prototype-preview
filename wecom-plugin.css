@@ -39,6 +39,56 @@
 .phone-screen:has(#plugin-pages:not([hidden])) #wecom-app{flex:0 0 auto;min-height:0}
 #plugin-pages iframe{position:absolute;inset:0}
 
+/* Each hub backdrop extends into the phone chrome only while its frame is visible.
+   The host can retain hidden frames when switching to other pages. */
+.phone-screen:has(> #plugin-pages:not([hidden]) > iframe[data-wc-frame="doctor-hub"][src*="/doctor-hub.html?"]:not([hidden])){
+  background:linear-gradient(106deg,#cae7fc,#b2d5fc 40%,#98bbfc 90%) top / 100% 365px no-repeat,#f5f6f8;
+}
+.phone-screen:has(> #plugin-pages:not([hidden]) > iframe[data-wc-frame="doctor-hub"][src*="/doctor-hub.html?"]:not([hidden])) :is(.wc-header,#plugin-pages,#plugin-pages iframe){
+  background:transparent;
+}
+.phone-screen:has(> #plugin-pages:not([hidden]) > iframe[data-wc-frame="doctor-hub"][src*="/doctor-hub.html?"]:not([hidden])) .phone-status{
+  flex-basis:29px;min-height:29px;color:#121d2b;font-size:15px;
+}
+.phone-screen:has(> #plugin-pages:not([hidden]) > iframe[data-wc-frame="doctor-hub"][src*="/doctor-hub.html?"]:not([hidden])) .wc-header{
+  border-bottom:0;color:#111b2a;padding-inline:16px;
+}
+.phone-screen:has(> #plugin-pages:not([hidden]) > iframe[data-wc-frame="doctor-hub"][src*="/doctor-hub.html?"]:not([hidden])) .wc-header h2{font-size:18px}
+.phone-screen:has(> #plugin-pages:not([hidden]) > iframe[data-wc-frame="doctor-hub"][src*="/doctor-hub-assistant.html?"]:not([hidden])){
+  background:#eef3ff;
+}
+.phone-screen:has(> #plugin-pages:not([hidden]) > iframe[data-wc-frame="doctor-hub"][src*="/doctor-hub-assistant.html?"]:not([hidden])) .phone-status{
+  flex-basis:34px;min-height:34px;
+}
+.phone-screen:has(> #plugin-pages:not([hidden]) > iframe[data-wc-frame="doctor-hub"][src*="/doctor-hub-assistant.html?"]:not([hidden])) .wc-header{
+  background:transparent;border-bottom:0;color:#15203a;padding-inline:9px;
+}
+.phone-screen:has(> #plugin-pages:not([hidden]) > iframe[data-wc-frame="doctor-hub"][src*="/doctor-hub-assistant.html?"]:not([hidden])) .wc-header h2{
+  font-weight:700;
+}
+.wc-header{grid-template-columns:44px minmax(0,1fr) 44px}
+.wc-header :is(.wc-host-back,.wc-app-back){
+  display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;
+  border-radius:8px;background:transparent;color:inherit;text-decoration:none;
+}
+.wc-header :is(.wc-host-back,.wc-app-back) svg{
+  width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
+}
+.wc-header :is(.wc-host-back,.wc-app-back):active{background:#dce8fb}
+
+.wc-history-nav{
+  flex:0 0 56px;display:flex;align-items:center;justify-content:center;gap:44px;
+  border-top:1px solid #eeeeef;background:#fff;color:#15171a;
+}
+.wc-history-nav button{
+  display:grid;place-items:center;width:56px;height:44px;padding:0;border:0;
+  border-radius:8px;background:transparent;color:inherit;
+}
+.wc-history-nav button:active{background:#f1f3f5}
+.wc-history-nav button:disabled{color:#a8afb7;cursor:default}
+.wc-history-nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.wc-history-nav:not([hidden]) + .phone-home{background:#fff}
+
 /* Patient archive pages reuse the patient-side prototype inside the existing
    WeCom iPhone frame. Hide the host-only chrome so the embedded timeline owns
    the full screen area while retaining the outer bezel. */
@@ -149,13 +199,13 @@
 /* WeCom-style horizontal quick-entry rail above the composer. */
 .wc-plugin-nav{display:flex;flex:0 0 auto;align-items:center;gap:12px;padding:12px 14px;background:#f3f4f6;border:0;overflow-x:auto;overflow-y:hidden;white-space:nowrap;touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .wc-plugin-nav::-webkit-scrollbar{display:none}
-.wc-plugin-nav button{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:116px;padding:0 16px;border:0!important;border-radius:22px;background:#fff;color:#17212b;font-size:16px;font-weight:500;white-space:nowrap}
-.wc-plugin-nav button:focus-visible{outline-offset:-3px}
+.wc-plugin-nav :is(button,a){text-decoration:none;display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:116px;padding:0 16px;border:0!important;border-radius:22px;background:#fff;color:#17212b;font-size:16px;font-weight:500;white-space:nowrap}
+.wc-plugin-nav :is(button,a):focus-visible{outline-offset:-3px}
 .wc-plugin-nav .wc-entry-icon{display:inline-grid;place-items:center;width:25px;height:25px;flex:0 0 25px;font-size:23px;color:#4eb7a0}
 .wc-plugin-nav .wc-entry-icon--summary{color:#6d80d7}.wc-plugin-nav .wc-entry-icon--reply{color:#efb52c}.wc-plugin-nav .wc-entry-icon--followup{color:#29b45c}.wc-plugin-nav .wc-entry-icon--handoff{color:#3186d9}
 
-.wc-plugin-nav,.wc-plugin-nav button{user-select:none;cursor:grab}
-.wc-plugin-nav.is-dragging,.wc-plugin-nav.is-dragging button{cursor:grabbing}
+.wc-plugin-nav,.wc-plugin-nav :is(button,a){user-select:none;cursor:grab}
+.wc-plugin-nav.is-dragging,.wc-plugin-nav.is-dragging :is(button,a){cursor:grabbing}
 
 /* 企微侧边栏的个人工作入口。 */
 .wc-list-footer{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;background:#f8f9fa;border-top:1px solid #e3e8ef;color:#5f748b;font-size:13px}
@@ -417,3 +467,10 @@
 .wc-filter-dialog>footer button{min-height:48px;padding:10px;border:1px solid #dce5ee;border-radius:9px;background:#fff;color:#405972;font-size:1rem;font-weight:500}
 .wc-filter-dialog [data-wc-filter-apply]{border-color:#176bc4;background:#176bc4;color:#fff}
 .wc-filter-dialog [data-wc-filter-apply]:disabled{border-color:#dae4ef;background:#dae4ef;color:#7b8fa6;cursor:default}
+
+/* 企业微信内：WebView 原生导航栏已提供标题与返回，页面不再渲染 wc-header。
+   桌面预览壳的 #plugin-pages 是按 wc-header 存在来定的 absolute 偏移，
+   这里同步收掉那 47px，避免留下一条空白带被当成“第二个头”。 */
+@media(min-width:601px){
+  .phone-screen.wc-native-header #plugin-pages{inset:46px 0 24px}
+}

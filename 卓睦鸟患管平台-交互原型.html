@@ -13,7 +13,7 @@
       var standaloneArchiveEntry = new URLSearchParams(window.location.search).get("standalone") === "patient-profile";
       var standaloneAiSummaryEntry = new URLSearchParams(window.location.search).get("standalone") === "ai-summary";
       var standaloneQuickReplyEntry = new URLSearchParams(window.location.search).get("standalone") === "quick-replies";
-      var standaloneFollowupEntry = new URLSearchParams(window.location.search).get("standalone") === "patient-followups";
+      var standaloneFollowupEntry = ["patient-followups", "patient-handoff"].includes(new URLSearchParams(window.location.search).get("standalone"));
       if ((standaloneArchiveEntry || standaloneAiSummaryEntry || standaloneQuickReplyEntry || standaloneFollowupEntry) && window.location.hash !== "#aggregate-chat") {
         window.history.replaceState(null, "", "#aggregate-chat");
       } else if (!window.location.hash) {
@@ -34,11 +34,11 @@
         document.documentElement.classList.add("ops-quick-replies-standalone");
       }
     </script>
-    <style id="ops-v3-styles">@import url("./page-assets/styles/ops-v3-styles.css?v=ed8ea4c3939d");</style>
-    <script id="ops-v3-script" src="./page-assets/scripts/ops-v3-script.js?v=f8d738dcba58"></script>
+    <style id="ops-v3-styles">@import url("./page-assets/styles/ops-v3-styles.css?v=1398fa5d5510");</style>
+    <script id="ops-v3-script" src="./page-assets/scripts/ops-v3-script.js?v=5a4e68bd5081"></script>
 
 <style id="agentbuddy-styles">@import url("./page-assets/styles/agentbuddy-styles.css?v=ff8ed6675518");</style>
-    <script type="module" src="./page-assets/scripts/platform-app-7.js?v=3b6b88449f47"></script>
+    <script defer src="./page-assets/scripts/platform-app-7.js?v=817d282b3a41"></script>
     <style>@import url("./page-assets/styles/platform-base-8.css?v=dc5fb8259f56");</style>
   <link rel="stylesheet" href="./chat-profile/archive.css?v=20261117-timeline-upload-v1" data-page-node-id="KOxNQasipFEldJQ4lGlevm">
   <link rel="stylesheet" href="./chat-profile/health.css?v=20261028-tabs-sticky-v1" data-page-node-id="ZkKOAuJNuwHzn6OZDAYaS9">
@@ -65,7 +65,7 @@
     <script src="./shared/workbench-tabs.js?v=20261116-two-row-tabs-v1"></script>
     <link rel="stylesheet" href="./sidebar-config/settings.css" data-page-node-id="If25ueu0wvBZFBT869NXO7">
     <script src="./chat-profile/ai-summary.js?v=20261026-ai-summary-v17"></script>
-    <script src="./chat-profile/archive.js?v=20261119-stable-patient-id-v2"></script>
+    <script src="./chat-profile/archive.js?v=4bc20df9844d"></script>
     <link rel="stylesheet" href="./shared/event-simulation.css" data-page-node-id="WfEeHU3mR5EXAuHOV5ZoHF">
     <script src="./shared/event-simulation.js" data-simulation-host="receiver"></script>
   </head>
@@ -81,5 +81,6 @@
     <script src="./shared/conversation-inbox.js?v=3e7aa9d829a2"></script>
     <script src="./chat-profile/inbox-host.js?v=1d34886dea47"></script>
     <link rel="stylesheet" href="./chat-profile/inbox.css?v=a0eb239926dd">
+    <script defer src="./shared/doctor-hub-return.js"></script>
   </body>
 </html>

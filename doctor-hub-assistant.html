@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <title>AI 助手 · 医生工作台</title>
+  <link rel="stylesheet" href="./doctor-hub.css?v=4837e69559af">
+  <script defer src="./shared/doctor-function-knowledge.js"></script>
+  <script defer src="./shared/doctor-hub-return.js"></script>
+  <script defer src="./doctor-hub.js?v=7b42d2367e88"></script>
+</head>
+<body data-page="assistant">
+  <main id="hub">
+    <header class="page-title assistant-heading">
+      <a id="back-directory" class="assistant-back" href="./doctor-hub.html" aria-label="返回医生工作台">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      </a>
+      <h1>AI 助手</h1>
+      <span id="patient-context" hidden></span>
+    </header>
+    <section class="assistant" aria-label="功能问答">
+      <div id="conversation" role="log" aria-label="对话记录" aria-live="polite">
+        <div class="assistant-welcome" id="intro">
+          <section class="assistant-hero" aria-labelledby="assistant-welcome-title">
+            <div class="assistant-hero-copy">
+              <h2 id="assistant-welcome-title">想办什么事？</h2>
+              <p>告诉我你的需求，<br>我帮你找到功能入口。</p>
+            </div>
+            <img class="assistant-mascot" src="./assets/doctor-hub-mascot-ledge.webp" width="520" height="456" alt="">
+            <img class="assistant-mascot assistant-mascot-grip" src="./assets/doctor-hub-mascot-ledge.webp" width="520" height="456" alt="">
+            <img class="assistant-mascot-tablet" src="./assets/doctor-hub-mascot-tablet.webp" width="423" height="512" alt="">
+          </section>
+          <section class="assistant-examples" aria-labelledby="assistant-examples-title">
+            <h2 id="assistant-examples-title"><span aria-hidden="true">✦</span>你可以这样问</h2>
+            <div class="assistant-example-list" id="assistant-examples"></div>
+          </section>
+        </div>
+      </div>
+      <form id="ask">
+        <label class="sr" for="question">描述想办理的事</label>
+        <div class="composer">
+          <textarea id="question" rows="1" maxlength="500" placeholder="输入你想办理的事…"></textarea>
+          <button id="send" class="send" type="submit" aria-label="发送问题" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5m-6 6 6-6 6 6"/></svg>
+          </button>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

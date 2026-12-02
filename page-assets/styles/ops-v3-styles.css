@@ -13,6 +13,14 @@
         font: 400 var(--font-sm, 14px)/var(--line-height, 22px) -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", "Microsoft YaHei", sans-serif;
       }
       body.ops-route-active { overflow: hidden; }
+      html.ops-hub-profile #root,
+      html.ops-hub-profile body > .prototype-index-fab { display: none !important; }
+      html.ops-hub-profile #ops-shell { inset: 0; grid-template-columns: minmax(0, 1fr); background: #f4f7fa; }
+      .ops-hub-profile-page { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+      .ops-hub-profile-page > header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #d8e5f1; background: #fff; }
+      .ops-hub-profile-page > header h1 { margin: 0; font-size: 18px; }
+      .ops-hub-profile-page .ops-patient-detail-scroll, .ops-hub-patient-info { width: 100%; max-width: 1100px; margin: 0 auto; padding: 18px; overflow-y: auto; }
+      .ops-hub-patient-info .ops-user-detail-section { padding: 16px; border: 1px solid #d8e5f1; border-radius: 8px; background: #fff; }
       html.ops-aggregate-chat-standalone #root > .sidebar,
       html.ops-aggregate-chat-standalone #root > .workspace,
       html.ops-aggregate-chat-standalone body > .prototype-index-fab,
@@ -1403,6 +1411,7 @@
       .ops-home-quick-footer > span { flex: 1; color: #7189a5; font-size: 13px; text-align: left; }
       .ops-home-quick-footer b { display: block; margin-left: 0; color: var(--quick-color, #086dc4); font-size: 20px; text-align: left; }
       .ops-home-quick .ops-button-primary { min-width: 82px; background: var(--quick-color, #086dc4); border-color: var(--quick-color, #086dc4); }
+      .ops-home-quick a.ops-button { text-decoration: none; }
 
       .ops-message-create-basic .ops-form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .ops-message-create-filter .ops-form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -1508,9 +1517,13 @@
       .ops-patient-archive-tag-empty { padding: 20px 12px; color: var(--text-secondary, #4f6e91); font-size: 13px; text-align: center; }
       .ops-patient-archive-tag-empty[hidden] { display: none; }
       .ops-patient-card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 14px; min-height: 0; padding-bottom: 12px; }
-      .ops-patient-card { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 18px; min-height: 176px; padding: 18px; border: 1px solid #d9e4ef; border-radius: 8px; background: #fff; color: #173b5f; text-align: left; box-shadow: 0 1px 4px rgba(15,47,79,.03); }
+      .ops-patient-card { position: relative; display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 18px; min-height: 176px; padding: 18px; border: 1px solid #d9e4ef; border-radius: 8px; background: #fff; color: #173b5f; text-align: left; box-shadow: 0 1px 4px rgba(15,47,79,.03); }
       .ops-patient-card:hover { border-color: #8cc8ff; box-shadow: 0 5px 16px rgba(3,101,191,.10); transform: translateY(-1px); }
-      .ops-patient-card:focus-visible { outline: 2px solid #0365bf; outline-offset: 2px; }
+      .ops-patient-card-detail { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; font-size: 18px; text-align: start; cursor: pointer; }
+      .ops-patient-card-detail::after { position: absolute; inset: 0; border-radius: 8px; content: ""; }
+      .ops-patient-card-detail:focus-visible::after { outline: 2px solid #0365bf; outline-offset: 2px; }
+      .ops-patient-hub-link { text-decoration: none; white-space: nowrap; }
+      .ops-patient-card .ops-patient-hub-link, .ops-ops-patient-table .ops-patient-hub-link { position: relative; display: block; width: max-content; margin-top: 6px; padding: 0; font-size: 13px; }
       .ops-patient-card-avatar,
       .ops-patient-profile-avatar { width: 72px; height: 72px; object-fit: cover; border-radius: 50%; background: #eef7ff; }
       .ops-patient-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 2px; }
