@@ -78,7 +78,6 @@
     document.body.classList.add('host-app-nav');
     pageLink.hidden = true;
   }
-  pageLink.search = location.search;
   let openingAssistant = false;
   pageLink.addEventListener('click', async event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -117,6 +116,9 @@
     main.append(el('p','empty','未找到当前患者，请从患者列表或会话重新进入。'));
     return;
   }
+  const destination = new URL(pageLink.dataset.href, location.href);
+  destination.search = location.search;
+  pageLink.href = destination.href;
   if (patient) {
     const context = $('patient-context');
     context.hidden = false;
