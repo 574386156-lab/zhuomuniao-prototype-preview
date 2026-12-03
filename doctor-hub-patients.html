@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>选择患者 · 医生工作台</title>
+  <link rel="stylesheet" href="./doctor-hub.css?v=47441ae88d79">
+  <script defer src="./shared/doctor-function-knowledge.js?v=1d90329b5fea"></script>
+  <script defer src="./shared/doctor-hub-return.js?v=22f85d29f96b"></script>
+  <script defer src="./shared/mobile-swipe-back.js?v=9014937dadd7"></script>
+  <script defer src="./shared/vendor/pinyin-pro/index.js?v=3.29.5"></script>
+  <script defer src="./shared/todo-search.js?v=20261116-ime-pinyin-v1"></script>
+  <script defer src="./doctor-hub.js?v=db7ba4a4465c"></script>
+</head>
+<body data-page="patients">
+  <main id="patient-picker">
+    <header id="patients-heading" class="patients-heading">
+      <a id="back-patients" href="./doctor-hub.html" aria-label="返回">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      </a>
+      <h1>选择患者</h1>
+    </header>
+    <section id="pick-panel" aria-label="患者选择">
+      <div class="patient-search">
+        <label class="sr" for="patient-search">搜索患者</label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <input type="search" id="patient-search" autocomplete="off" placeholder="搜索姓名或拼音">
+        <button type="button" id="clear-patient-search" aria-label="清除搜索" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>
+        </button>
+      </div>
+      <div class="patient-list-heading">
+        <h2>患者列表</h2>
+        <span id="patient-picker-feature" class="patient-picker-feature" aria-label="目标功能"></span>
+      </div>
+      <ul id="patients" class="patient-list"></ul>
+      <div id="patient-search-empty" class="patient-picker-empty" role="status" hidden>
+        <span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></span>
+        <p>未找到匹配的患者</p>
+      </div>
+    </section>
+    <p id="patient-picker-unavailable" class="patient-picker-empty" hidden>请返回医生工作台，重新选择要打开的功能。</p>
+  </main>
+</body>
+</html>

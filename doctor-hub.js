@@ -6,17 +6,19 @@
   const roster = [
     {id:'patient-demo-1', name:'王德华', scene:'慢病随访'},
     {id:'patient-demo-2', name:'孙大伟', scene:'用药提醒'},
-    {id:'patient-demo-3', name:'刘德华', scene:''},
+    {id:'patient-demo-3', name:'刘德华', scene:'', groupOnly:true},
     {id:'patient-demo-4', name:'陈建军', scene:'慢病随访'}
   ];
   const $ = id => document.getElementById(id);
   const kb = window.DoctorFunctionKnowledge;
   const paths = {
+    medication:'M5 19a5 5 0 0 1 0-7l7-7a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7 0z M8 9l7 7',
     folder:'M3 6h6l2 3h10v10H3z', summary:'M6 3h9l3 3v15H6z M9 10h6m-6 4h6m-6 3h4',
     handoff:'M3 7h16m-4-4 4 4-4 4 M21 17H5m4-4-4 4 4 4',
     todo:'M4 4h16v16H4z M7 9l1 1 2-3m2 2h5m-10 6 1 1 2-3m2 2h5',
     chat:'M3 4h18v13H9l-6 4z M7 9h10m-10 4h6', tag:'M3 4h9l9 9-8 8-10-10z M8 8h.01',
     checklist:'M9 5H6a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3 M9 3h6v3H9z M9 13l2 2 4-4',
+    person:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0z M5 21v-1a7 7 0 0 1 14 0v1z',
     chevron:'m9 6 6 6-6 6'
   };
   const filledPaths = {
@@ -73,6 +75,144 @@
   const patient = scoped && requestedIds.every(id => id === requestedIds[0]) ? recordFor(requestedIds[0]) : null;
   if (embedded) document.body.classList.add('embedded');
   const assistantPage = document.body.dataset.page === 'assistant';
+  const pickerPage = document.body.dataset.page === 'patients';
+  const assistantOrigin = assistantPage || (pickerPage && params.get('hubView') === 'assistant');
+  const swipeBack = window.MobileSwipeBack;
+  function postToHost(message) {
+    window.parent.postMessage(message, location.protocol === 'file:' ? '*' : location.origin);
+  }
+  const available = patient?.detailHref
+    ? kb.entries.filter(entry => ['profile','todos','personal-tags','medication'].includes(entry.id))
+    : kb.entries;
+  const groups = [...new Set(available.map(entry => entry.group))];
+  const destinations = {
+    medication:'medication-doctor.html',
+    profile:'patient-profile.html', summary:'ai-summary.html',
+    handoff:'卓睦鸟患管平台-交互原型.html', todos:'my-todos.html', 'quick-replies':'quick-replies.html', 'personal-tags':'personal-tags.html'
+  };
+  const patientFeatures = new Set(['profile', 'summary', 'handoff', 'quick-replies']);
+  function usesPatient(entry, patientTodos) {
+    return patientFeatures.has(entry.id) || (entry.id === 'todos' && patientTodos);
+  }
+
+  function pickPatient(entry, preferred) {
+    const preferredId = preferred?.id || '';
+    if (embedded) {
+      postToHost({type:'doctor-hub-pick', feature:entry.id, preferred:preferredId});
+      return;
+    }
+    const url = new URL('doctor-hub-patients.html', location.href);
+    url.searchParams.set('from', 'doctor-hub');
+    url.searchParams.set('feature', entry.id);
+    if (assistantPage) url.searchParams.set('hubView', 'assistant');
+    if (preferredId) url.searchParams.set('preferred', preferredId);
+    for (const key of ['doctorId', 'projectId']) {
+      if (params.has(key)) url.searchParams.set(key, params.get(key));
+    }
+    location.assign(window.DoctorHubNavigation.prepare(url));
+  }
+
+  function showPatientPicker() {
+    const back = $('back-patients');
+    if (embedded) {
+      if (location.hash === '#host-app-nav') $('patients-heading').hidden = true;
+      back.addEventListener('click', event => {
+        event.preventDefault();
+        postToHost({type:'doctor-hub-back'});
+      });
+    }
+    swipeBack?.install({back() { back.click(); return true; }});
+
+    const entry = available.find(item => item.id === params.get('feature'));
+    if (scoped || !entry || !usesPatient(entry, true)) {
+      $('pick-panel').hidden = true;
+      $('patient-picker-unavailable').hidden = false;
+      return;
+    }
+    $('patient-picker-feature').append(icon(entry.icon), el('span', '', entry.name));
+    const needsPrivateChat = embedded && ['handoff', 'quick-replies'].includes(entry.id);
+    const choices = roster.filter(row => !needsPrivateChat || !row.groupOnly);
+    const preferred = choices.findIndex(row => row.id === params.get('preferred'));
+    if (preferred > 0) choices.unshift(...choices.splice(preferred, 1));
+
+    const search = $('patient-search');
+    const clear = $('clear-patient-search');
+    const results = $('patients');
+    const empty = $('patient-search-empty');
+    function render() {
+      const query = search.value.trim();
+      const matches = choices.filter(row => window.TodoSearch.matches({patient:row.name, title:row.scene}, query));
+      clear.hidden = !search.value;
+      empty.hidden = matches.length !== 0;
+      results.hidden = matches.length === 0;
+      results.replaceChildren(...matches.map(row => {
+        const item = el('li');
+        const button = el('button', 'patient-choice');
+        button.type = 'button';
+        const avatar = el('span', 'patient-avatar', row.name[0]);
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.dataset.tone = String(roster.indexOf(row));
+        const copy = el('span', 'patient-choice-copy');
+        copy.append(el('strong', '', row.name));
+        if (row.scene) copy.append(el('small', '', row.scene));
+        button.append(avatar, copy, icon('chevron'));
+        button.onclick = () => openFeature(entry, row);
+        item.append(button);
+        return item;
+      }));
+    }
+    search.addEventListener('input', event => { if (!event.isComposing) render(); });
+    search.addEventListener('compositionend', render);
+    clear.addEventListener('click', () => {
+      search.value = '';
+      render();
+      search.focus();
+    });
+    render();
+  }
+  function openFeature(entry, selected) {
+    if (!available.includes(entry)) return;
+    if (!usesPatient(entry, true)) selected = null;
+    if (!selected && usesPatient(entry, false)) {
+      pickPatient(entry);
+      return;
+    }
+    if (embedded) {
+      postToHost({type:'doctor-hub-open', feature:entry.id, pid:selected?.id || ''});
+      return;
+    }
+    if (entry.id === 'profile' && selected?.detailHref) {
+      const detail = new URL(selected.detailHref);
+      if (assistantPage) detail.searchParams.set('hubView', 'assistant');
+      location.assign(window.DoctorHubNavigation.prepare(detail));
+      return;
+    }
+    const url = new URL(destinations[entry.id],location.href);
+    url.searchParams.set('from','doctor-hub');
+    if (assistantOrigin) url.searchParams.set('hubView', 'assistant');
+    if (selected) {
+      url.searchParams.set('pid',selected.id);
+      // Destinations use pid as the identity. Names are presentation metadata only.
+      url.searchParams.set('patient',selected.name);
+      if (selected.scene) url.searchParams.set('scene',selected.scene);
+    }
+    for (const key of ['projectId','doctorId']) {
+      const value = params.get(key) || selected?.[key];
+      if (value) url.searchParams.set(key,value);
+    }
+    if (entry.id === 'handoff') {
+      url.searchParams.set('standalone','patient-handoff');
+      url.hash = 'aggregate-chat';
+    }
+    const navigation = window.DoctorHubNavigation;
+    if (pickerPage) location.replace(navigation.prepare(url, navigation.pickerReturn));
+    else location.assign(navigation.prepare(url));
+  }
+  if (pickerPage) {
+    showPatientPicker();
+    return;
+  }
+
   const pageLink = $(assistantPage ? 'back-directory' : 'open-assistant');
   if (assistantPage && embedded && location.hash === '#host-app-nav') {
     document.body.classList.add('host-app-nav');
@@ -119,90 +259,23 @@
   const destination = new URL(pageLink.dataset.href, location.href);
   destination.search = location.search;
   pageLink.href = destination.href;
-  if (patient) {
-    const context = $('patient-context');
-    context.hidden = false;
-    context.append(el('span', 'context-name', patient.name));
-    if (patient.scene) context.append(el('span', 'context-scene', patient.scene));
+  if (swipeBack && (assistantPage || embedded)) {
+    swipeBack.install({ back() {
+      if (assistantPage) pageLink.click();
+      else window.parent.postMessage({type:'doctor-hub-back'}, location.protocol === 'file:' ? '*' : location.origin);
+      return true;
+    } });
   }
-  const available = patient?.detailHref
-    ? kb.entries.filter(entry => ['profile','todos','personal-tags'].includes(entry.id))
-    : kb.entries;
-  const destinations = {
-    profile:'patient-profile.html', summary:'ai-summary.html',
-    handoff:'卓睦鸟患管平台-交互原型.html', todos:'my-todos.html', 'quick-replies':'quick-replies.html', 'personal-tags':'personal-tags.html'
-  };
-  function pickPatient(entry) {
-    let picker = $('picker');
-    if (!picker) {
-      picker = el('dialog');
-      picker.id = 'picker';
-      picker.setAttribute('aria-labelledby', 'picker-title');
-      const heading = el('header');
-      const title = el('h2');
-      title.id = 'picker-title';
-      const close = el('button', '', '×');
-      close.setAttribute('aria-label', '关闭');
-      close.onclick = () => picker.close();
-      heading.append(title, close);
-      const choices = el('div');
-      choices.id = 'patients';
-      picker.append(heading, choices);
-      document.body.append(picker);
-    }
-    $('picker-title').textContent = '选择患者 · ' + entry.name;
-    $('patients').replaceChildren(...roster.map(row => {
-      const button = el('button', 'patient-choice', row.name);
-      button.append(el('span', 'chevron', '›'));
-      button.onclick = () => { picker.close(); openFeature(entry, row); };
-      return button;
-    }));
-    picker.showModal();
-  }
-  function openFeature(entry, selected) {
-    if (!available.includes(entry)) return;
-    if (!selected && !['todos','personal-tags'].includes(entry.id)) {
-      pickPatient(entry);
-      return;
-    }
-    if (embedded) {
-      window.parent.postMessage({type:'doctor-hub-open',feature:entry.id,pid:selected?.id || ''},location.protocol === 'file:' ? '*' : location.origin);
-      return;
-    }
-    if (entry.id === 'profile' && selected?.detailHref) {
-      const detail = new URL(selected.detailHref);
-      if (assistantPage) detail.searchParams.set('hubView', 'assistant');
-      location.assign(window.DoctorHubNavigation.prepare(detail));
-      return;
-    }
-    const url = new URL(destinations[entry.id],location.href);
-    url.searchParams.set('from','doctor-hub');
-    if (assistantPage) url.searchParams.set('hubView', 'assistant');
-    if (selected) {
-      url.searchParams.set('pid',selected.id);
-      // Destinations use pid as the identity. Names are presentation metadata only.
-      url.searchParams.set('patient',selected.name);
-      if (selected.scene) url.searchParams.set('scene',selected.scene);
-    }
-    for (const key of ['projectId','doctorId']) {
-      const value = params.get(key) || selected?.[key];
-      if (value) url.searchParams.set(key,value);
-    }
-    if (entry.id === 'handoff') {
-      url.searchParams.set('standalone','patient-handoff');
-      url.hash = 'aggregate-chat';
-    }
-    location.assign(window.DoctorHubNavigation.prepare(url));
-  }
-  function action(entry, compact, selected = patient) {
+  function action(entry, compact, preferred = null, patientTodos = false) {
     const button = el('button', compact ? 'result-link' : 'feature');
+    const needsPatient = !patient && usesPatient(entry, patientTodos);
     button.type = 'button';
     button.dataset.feature = entry.id;
     const glyph = icon(entry.icon, !compact);
     if (compact) {
       const mark = el('span', 'result-icon');
       mark.append(glyph);
-      button.append(mark, el('span', 'result-name', entry.name), icon('chevron'));
+      button.append(mark, el('span', 'result-name', needsPatient ? '选择患者 · ' + entry.name : entry.name), icon('chevron'));
     } else {
       const mark = el('span','ico');
       mark.append(glyph);
@@ -212,31 +285,47 @@
       arrow.setAttribute('aria-hidden','true');
       button.append(mark,copy,arrow);
     }
-    button.onclick = () => openFeature(entry,selected);
+    button.onclick = () => needsPatient ? pickPatient(entry, preferred) : openFeature(entry, patient);
     return button;
   }
   if (!assistantPage) {
-    const groups = [...new Set(available.map(entry => entry.group))];
     const search = $('feature-search');
-    let active = '';
+    function featureGroup(group, entries, index) {
+      const section = el('section', 'directory-group');
+      const heading = el('h2', '', group);
+      heading.id = 'directory-group-' + index;
+      section.dataset.featureGroup = group;
+      section.setAttribute('aria-labelledby', heading.id);
+      const header = el('header', 'directory-group-header');
+      header.append(heading);
+      if (group === '患者服务') {
+        const scope = el('p', 'directory-patient');
+        scope.id = 'directory-patient';
+        const label = el('span', 'directory-patient-copy');
+        label.append('当前关联患者：');
+        label.append(patient ? el('strong', '', patient.name) : '暂未选择');
+        if (patient?.scene) label.append(el('span', 'directory-patient-scene', '（' + patient.scene + '）'));
+        scope.append(icon('person'), label);
+        header.append(scope);
+      }
+      const tiles = el('div', 'features');
+      tiles.append(...entries.map(entry => action(entry, false)));
+      section.append(header, tiles);
+      return section;
+    }
+
     function showFeatures() {
       const query = search.value.trim().toLowerCase().replace(/\s+/g, '');
-      const matches = available.filter(entry => (!active || entry.group === active) &&
+      const matches = available.filter(entry =>
         [entry.name, entry.caption, entry.description, entry.group, ...entry.terms].some(value =>
           value.toLowerCase().replace(/\s+/g, '').includes(query)));
-      $('groups').replaceChildren(...matches.map(entry => action(entry, false)));
+      const sections = [];
+      for (const [index, group] of groups.entries()) {
+        const entries = matches.filter(entry => entry.group === group);
+        if (entries.length) sections.push(featureGroup(group, entries, index));
+      }
+      $('groups').replaceChildren(...sections);
       $('directory-empty').hidden = matches.length > 0;
-    }
-    for (const group of ['', ...groups]) {
-      const button = el('button', '', group || '全部功能');
-      button.type = 'button';
-      button.setAttribute('aria-pressed', String(group === active));
-      button.onclick = () => {
-        active = group;
-        for (const tab of $('categories').children) tab.setAttribute('aria-pressed', String(tab === button));
-        showFeatures();
-      };
-      $('categories').append(button);
     }
     search.addEventListener('input', showFeatures);
     showFeatures();
@@ -245,37 +334,156 @@
   const field = $('question');
   const log = $('conversation');
   const welcome = $('intro');
-  const conversationKey = 'doctor-hub.chat.' + location.search;
-  let turns = [];
-  let lastMatches = [];
-  let lastSelected = null;
-  function renderTurn(text) {
+  const todayMessages = $('today-messages');
+  const historyMessages = $('history-messages');
+  const historyLoading = $('history-loading');
+  const historyEnd = $('history-end');
+  const historyToast = $('history-toast');
+  const scope = ['host', 'sidebarEnv', 'projectId', 'doctorId'].map(key => params.get(key) || '');
+  const conversationKey = 'doctor-hub.chat.v2.' + JSON.stringify([...scope, patient?.id || '', patient?.scene || '']);
+  const timeZone = 'Asia/Shanghai';
+  const dayFormat = new Intl.DateTimeFormat('en-GB', {timeZone, year:'numeric', month:'2-digit', day:'2-digit'});
+  const clockFormat = new Intl.DateTimeFormat('zh-CN', {timeZone, hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
+  const weekdayFormat = new Intl.DateTimeFormat('zh-CN', {timeZone, weekday:'long'});
+  const dayLength = 86400000;
+  let store;
+  try {
+    store = localStorage;
+    store.getItem(conversationKey);
+  } catch {
+    try { store = sessionStorage; } catch { store = undefined; }
+  }
+  let sessions = {};
+  let memoryOnly = false;
+  let activeDay, oldestDay, currentTurn, loadingHistory, toastTimer;
+
+  function dayOf(time) {
+    const [day, month, year] = dayFormat.formatToParts(time)
+      .filter(part => part.type !== 'literal').map(part => part.value);
+    return `${year}-${month}-${day}`;
+  }
+
+  function timestampLabel(timestamp) {
+    const day = dayOf(timestamp);
+    const clock = clockFormat.format(timestamp);
+    if (day === activeDay) return clock;
+    const [year, month, date] = day.split('-').map(Number);
+    const dateLabel = `${month}月${date}日 ${clock}`;
+    if (year !== Number(activeDay.slice(0, 4))) return `${year}年${dateLabel}`;
+    const daysAgo = (Date.parse(activeDay) - Date.parse(day)) / dayLength;
+    if (daysAgo === 1) return `昨天 ${clock}`;
+    if (daysAgo >= 2 && daysAgo < 7) return `${weekdayFormat.format(timestamp)} ${clock}`;
+    return dateLabel;
+  }
+
+  function readSessions() {
+    if (!store || memoryOnly) return sessions;
+    const raw = store.getItem(conversationKey);
+    if (!raw) return {};
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid chat history');
+    return data;
+  }
+
+  function saveSessions() {
+    try {
+      store?.setItem(conversationKey, JSON.stringify(sessions));
+      memoryOnly = false;
+    } catch { memoryOnly = true; }
+  }
+
+  function renderDay(records) {
+    const context = {matches:[], selected:null, patientTodos:false, lastTime:null};
+    const nodes = (Array.isArray(records) ? records : [])
+      .filter(record => typeof record?.text === 'string' && record.text.length <= field.maxLength)
+      .map(record => renderTurn(record, context));
+    return {context, nodes};
+  }
+
+  function appendMessage(turn, message, timestamp, context) {
+    if (Number.isFinite(timestamp) && Math.abs(timestamp) <= 8640000000000000) {
+      const previous = context.lastTime;
+      if (previous === null || dayOf(previous) !== dayOf(timestamp) || timestamp - previous > 300000) {
+        const time = el('time', 'message-time', timestampLabel(timestamp));
+        time.dateTime = new Date(timestamp).toISOString();
+        turn.append(time);
+      }
+      context.lastTime = timestamp;
+    }
+    turn.append(message);
+  }
+  function featureOverview(overviewGroups) {
+    const overview = el('div','answer-overview');
+    for (const {group, entries} of overviewGroups) {
+      const list = el('ul');
+      for (const entry of entries) {
+        const item = el('li');
+        item.append(el('strong','',entry.name), ' · ' + entry.description);
+        list.append(item);
+      }
+      overview.append(el('h3','',group), list);
+    }
+    return overview;
+  }
+
+  function answerQuestion(text, context) {
+    const named = roster.filter(row => text.includes(row.name));
+    let selected = patient || (named.length === 1 ? named[0] : null);
+    const conflicting = patient && named.some(row => row.name !== patient.name);
+    const followup = /^(怎么用|怎么操作|在哪里|在哪|怎么进入|打开它|如何使用)[？?。！!]*$/.test(text);
+    let patientTodos = /(?:这位|当前|该|这个)患者|患者的(?:待办|随访)/.test(text);
+    let matches = conflicting ? [] : kb.find(text,available);
+    if (!matches.length && !conflicting && followup) {
+      matches = context.matches;
+      selected = selected || context.selected;
+      patientTodos = context.patientTodos;
+    }
+    const patientId = selected?.id;
+    const features = matches.map(entry => entry.id);
+    if (conflicting) return {copy:`当前入口只显示${patient.name}的数据。请从目标患者的会话进入。`, patientId, features};
+    if (matches.length) {
+      const copy = matches.length === 1 ? matches[0].answer : '这件事可以从以下功能办理，请选择要打开的入口。';
+      return {copy, patientId, features, patientTodos};
+    }
+    if (available.length && kb.asksForOverview(text)) {
+      const overview = groups.map(group => ({group,
+        entries:available.filter(entry => entry.group === group).map(({name, description}) => ({name, description}))
+      }));
+      return {copy:'目前可以使用这些功能。', patientId, features, overview, showDirectory:true};
+    }
+    return {copy:'还没找到对应的功能。你可以换个说法，或到功能目录查找。', patientId, features, showDirectory:true};
+  }
+
+  function replyCopy(answer, matches, selected, patientTodos) {
+    const patientMatches = matches.filter(entry => usesPatient(entry, patientTodos));
+    if (!patientMatches.length) return answer.copy;
+    const names = patientMatches.map(entry => entry.name).join('、');
+    const hasOtherEntries = matches.length !== patientMatches.length;
+    if (!patient) {
+      const firstStep = selected ? `请在列表中确认${selected.name}` : '请先选择患者';
+      return `${firstStep}，再打开${names}。` + (hasOtherEntries ? '其他功能可直接打开。' : '');
+    }
+    if (matches.length === 1 && matches[0].patientAnswer) return matches[0].patientAnswer(patient.name);
+    return `为您找到${patient.name}的${names}入口。` + (hasOtherEntries ? '其他功能也可从下方打开。' : '');
+  }
+
+  function renderTurn({text, sentAt, repliedAt, answer: savedAnswer}, context) {
+    const answer = Array.isArray(savedAnswer?.features) ? savedAnswer : answerQuestion(text, context);
+    const matches = answer.features.map(id => available.find(entry => entry.id === id)).filter(Boolean);
+    const selected = patient || roster.find(row => row.id === answer.patientId) || null;
+    const patientTodos = !!selected || answer.patientTodos === true;
     const turn = el('div','turn');
     const reply = el('article','answer');
     reply.setAttribute('aria-label', 'AI 助手回复');
     const mark = el('span', 'answer-mark', '✦');
     mark.setAttribute('aria-hidden', 'true');
     const body = el('div', 'answer-body');
-    const copy = el('p', 'answer-copy');
-    const actions = el('div', 'answer-actions');
-    body.append(copy);
+    body.append(el('p', 'answer-copy', replyCopy(answer, matches, selected, patientTodos)));
     reply.append(mark, body);
-    turn.append(el('p','question',text),reply);
-    const named = roster.filter(row => text.includes(row.name));
-    let selected = patient || (named.length === 1 ? named[0] : null);
-    const conflicting = patient && named.some(row => row.name !== patient.name);
-    const followup = /^(怎么用|怎么操作|在哪里|在哪|怎么进入|打开它|如何使用)[？?。！!]*$/.test(text);
-    let matches = conflicting ? [] : kb.find(text,available);
-    if (!matches.length && !conflicting && followup) {
-      matches = lastMatches;
-      selected = selected || lastSelected;
-    }
-    if (conflicting) copy.textContent = '当前入口只显示' + patient.name + '的数据。请从目标患者的会话进入。';
-    else if (matches.length) {
-      copy.textContent = matches.length === 1 ? matches[0].answer : '这件事可以从以下功能办理，请选择要打开的入口。';
-      for (const entry of matches) actions.append(action(entry,true,selected));
-    } else {
-      copy.textContent = '还没找到对应的功能。你可以换个说法，或到功能目录查找。';
+    const actions = el('div', 'answer-actions');
+    for (const entry of matches) actions.append(action(entry,true,selected,patientTodos));
+    if (answer.overview) body.append(featureOverview(answer.overview));
+    if (answer.showDirectory) {
       const jump = el('a','jump','查看全部功能');
       jump.href = pageLink.href;
       jump.onclick = event => {
@@ -287,28 +495,147 @@
       actions.append(jump);
     }
     if (actions.childElementCount) body.append(actions);
-    lastMatches = matches;
-    lastSelected = selected;
-    welcome.classList.add('in-history');
-    log.append(turn);
+    context.matches = matches;
+    context.selected = selected;
+    context.patientTodos = patientTodos;
+    appendMessage(turn, el('p','question',text), sentAt, context);
+    appendMessage(turn, reply, repliedAt, context);
+    return turn;
+  }
+
+  function showToday(day) {
+    activeDay = oldestDay = day;
+    loadingHistory = false;
+    historyLoading.hidden = historyEnd.hidden = historyToast.hidden = true;
+    historyMessages.replaceChildren();
+    log.classList.remove('has-history');
+    const {context, nodes} = renderDay(sessions[day]);
+    currentTurn = context;
+    todayMessages.replaceChildren(welcome, ...nodes);
+    welcome.classList.toggle('in-history', nodes.length > 0);
     log.scrollTop = log.scrollHeight;
   }
-  // Retain turns for this patient when leaving and revisiting the assistant.
+
+  function refreshDay() {
+    const day = dayOf(Date.now());
+    if (activeDay === day) return;
+    try { sessions = readSessions(); } catch {}
+    showToday(day);
+  }
+
+  function previousDay() {
+    return Object.keys(sessions).sort().reverse().find(day =>
+      /^\d{4}-\d{2}-\d{2}$/.test(day) && day < oldestDay && Array.isArray(sessions[day]) && sessions[day].length);
+  }
+
+  async function loadHistory() {
+    refreshDay();
+    if (loadingHistory || !previousDay()) return;
+    const requestedDay = activeDay;
+    loadingHistory = true;
+    window.clearTimeout(toastTimer);
+    historyToast.hidden = true;
+    historyLoading.hidden = false;
+    try {
+      // Simulate the wait for a page of history in the local prototype.
+      await new Promise(resolve => window.setTimeout(resolve, 240));
+      if (requestedDay !== activeDay) return;
+      if (!navigator.onLine) throw new Error('Offline');
+      sessions = readSessions();
+      const day = previousDay();
+      if (!day) return;
+      const anchor = historyMessages.firstElementChild || welcome;
+      const top = anchor.getBoundingClientRect().top;
+      const {nodes} = renderDay(sessions[day]);
+      historyMessages.prepend(...nodes);
+      oldestDay = day;
+      log.classList.add('has-history');
+      historyEnd.hidden = Boolean(previousDay());
+      log.scrollTop += anchor.getBoundingClientRect().top - top;
+    } catch {
+      historyToast.textContent = '网络异常，请稍后重试';
+      historyToast.hidden = false;
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => { historyToast.hidden = true; }, 2600);
+    } finally {
+      if (requestedDay === activeDay) {
+        loadingHistory = false;
+        historyLoading.hidden = true;
+      }
+    }
+  }
+
+  const initialDay = dayOf(Date.now());
   try {
-    const saved = JSON.parse(sessionStorage.getItem(conversationKey)) ?? history.state?.doctorHubTurns;
-    if (Array.isArray(saved)) {
-      turns = saved.filter(text => typeof text === 'string' && text.length <= field.maxLength).slice(-30);
-      for (const text of turns) renderTurn(text);
+    sessions = readSessions();
+    if (Object.keys(sessions).length === 0) {
+      const legacy = JSON.parse(sessionStorage.getItem('doctor-hub.chat.' + location.search)) ?? history.state?.doctorHubTurns;
+      if (Array.isArray(legacy)) {
+        // Earlier versions kept the questions but did not record their timestamps.
+        const records = legacy.filter(text => typeof text === 'string' && text.length <= field.maxLength).map(text => ({text}));
+        if (records.length) {
+          sessions[initialDay] = records;
+          saveSessions();
+        }
+      }
     }
   } catch {}
+  showToday(initialDay);
+  window.addEventListener('pageshow', refreshDay);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshDay(); });
+
+  let historyIntentUntil = 0;
+  function loadAtTop() {
+    if (log.scrollTop > 1 || performance.now() >= historyIntentUntil) return;
+    historyIntentUntil = 0;
+    loadHistory();
+  }
+  log.addEventListener('wheel', event => {
+    historyIntentUntil = !event.ctrlKey && -event.deltaY > Math.abs(event.deltaX) ? performance.now() + 200 : 0;
+    loadAtTop();
+  }, {passive:true});
+  log.addEventListener('scroll', loadAtTop, {passive:true});
+  log.addEventListener('keydown', event => {
+    if (event.target === log && log.scrollTop <= 1 && ['PageUp', 'ArrowUp'].includes(event.key)) loadHistory();
+  });
+  let pullStart;
+  log.addEventListener('touchstart', event => {
+    pullStart = event.touches.length === 1 ? event.touches[0] : null;
+  }, {passive:true});
+  function checkPull(touch) {
+    if (!pullStart || touch?.identifier !== pullStart.identifier) return;
+    const distance = touch.clientY - pullStart.clientY;
+    if (distance < 36 || distance <= Math.abs(touch.clientX - pullStart.clientX) * 1.4) return;
+    pullStart = null;
+    historyIntentUntil = performance.now() + 350;
+    loadAtTop();
+  }
+  log.addEventListener('touchmove', event => {
+    if (event.touches.length === 1) checkPull(event.touches[0]);
+    else pullStart = null;
+  }, {passive:true});
+  log.addEventListener('touchend', event => {
+    if (!event.touches.length) checkPull(event.changedTouches[0]);
+    pullStart = null;
+  }, {passive:true});
+  log.addEventListener('touchcancel', () => { pullStart = null; });
+
   function ask(raw) {
     const text = raw.trim();
     if (!text) return;
-    renderTurn(text);
-    turns = [...turns, text].slice(-30);
-    try {
-      sessionStorage.setItem(conversationKey, JSON.stringify(turns));
-    } catch {}
+    const sentAt = Date.now();
+    const day = dayOf(sentAt);
+    historyIntentUntil = 0;
+    try { sessions = readSessions(); } catch {}
+    if (activeDay !== day) showToday(day);
+    const record = {text, sentAt, repliedAt: sentAt, answer:answerQuestion(text, currentTurn)};
+    const turn = renderTurn(record, currentTurn);
+    welcome.classList.add('in-history');
+    todayMessages.append(turn);
+    log.scrollTop = log.scrollHeight;
+    const records = sessions[day];
+    sessions[day] = Array.isArray(records) ? [...records, record] : [record];
+    saveSessions();
     field.value = '';
     $('send').disabled = true;
     field.focus();
@@ -329,24 +656,6 @@
     button.addEventListener('click', () => ask(question));
     $('assistant-examples').append(button);
   }
-
-  let edgeStart = null;
-  document.addEventListener('touchstart', event => {
-    const touch = event.touches[0];
-    edgeStart = event.touches.length === 1 && touch.clientX <= 20 &&
-      !event.target.closest('input, textarea, dialog') ? touch : null;
-  }, { passive: true });
-  document.addEventListener('touchcancel', () => { edgeStart = null; }, { passive: true });
-  document.addEventListener('touchend', event => {
-    const start = edgeStart;
-    edgeStart = null;
-    if (!start || event.touches.length) return;
-    const end = event.changedTouches[0];
-    if (!end || end.identifier !== start.identifier) return;
-    const dx = end.clientX - start.clientX;
-    const dy = Math.abs(end.clientY - start.clientY);
-    if (dx >= 64 && dy < 32 && dx >= dy * 1.8) pageLink.click();
-  }, { passive: true });
 
   field.addEventListener('input',() => { $('send').disabled = !field.value.trim(); });
   field.addEventListener('keydown',event => {

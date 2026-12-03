@@ -5,9 +5,9 @@
     {
       "path": "卓睦鸟患管平台-交互原型.html",
       "beforeBytes": 9017412,
-      "afterBytes": 6620,
+      "afterBytes": 6635,
       "originalSha256": "ecf98b37c3ae30075b3c2de542e53bc82d7e5c61d343cbec7c1bc59044722c59",
-      "sha256": "ae573e32087384275db2aeebab797ef4cf8ee36d4650e7a42aba7bcff8868c92"
+      "sha256": "91243c9c4496eacd713dd04e04a71bb498f7b3fd17560ca603515dd01212f3b8"
     },
     {
       "path": "卓睦鸟患管助手-患者端-交互原型.html",
@@ -19,9 +19,9 @@
     {
       "path": "patient-profile.html",
       "beforeBytes": 13598949,
-      "afterBytes": 73835,
+      "afterBytes": 73850,
       "originalSha256": "70360461496e897bcc7854173c97d0c25b0fb241bc3154e92b1a846b45ba5c60",
-      "sha256": "10468f92080a7d767f45904a3c3394a5c6ce7d6486238f86061254847ac59f16"
+      "sha256": "006251b1391e7b0e3b58c960bbc04519bca166ffc4a904ce7719de4bbabfd5d9"
     },
     {
       "path": "卓睦鸟患管后台-交互原型.html",
@@ -724,10 +724,10 @@
   ],
   "totals": {
     "originalHtmlBytes": 36739955,
-    "htmlBytes": 148541,
+    "htmlBytes": 148571,
     "sharedAssetBytes": 12772695,
     "externalCodeBytes": 2540096,
-    "totalBytes": 15461332,
+    "totalBytes": 15461362,
     "uniqueAssets": 44,
     "assetOccurrences": 101
   }

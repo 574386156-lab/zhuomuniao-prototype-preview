@@ -1,17 +1,18 @@
 (function () {
   'use strict';
   var transferKey = 'doctor-hub.return-entry';
-  function prepare(target) {
+  function prepare(target, {source = location.href, backInHistory = true} = {}) {
     try {
       var id = Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-');
-      sessionStorage.setItem(transferKey, JSON.stringify({id: id, source: location.href}));
+      sessionStorage.setItem(transferKey, JSON.stringify({id: id, source: source, backInHistory: backInHistory}));
       target.searchParams.set('hubEntry', id);
     } catch (_) { /* Referrer navigation still works when storage is unavailable. */ }
     return target.href;
   }
   window.DoctorHubNavigation = {prepare: prepare};
   var params = new URLSearchParams(location.search);
-  if (params.get('from') !== 'doctor-hub' || window.top !== window || params.get('embedded') === '1') return;
+  var pickerBack = document.getElementById('back-patients');
+  if ((!pickerBack && params.get('from') !== 'doctor-hub') || window.top !== window || params.get('embedded') === '1') return;
   var assistant = params.get('hubView') === 'assistant';
   var hub = new URL(assistant ? 'doctor-hub-assistant.html' : 'doctor-hub.html', location.href);
   var referrer = document.referrer ? new URL(document.referrer) : null;
@@ -50,11 +51,22 @@
     } catch (_) { /* Invalid stored entries cannot be return destinations. */ }
   }
   if (fromHub) source = referrer;
-  var canGoBack = history.length > 1 && (source || fromWrapper && params.get('hubHistory') === '1');
+  var canGoBack = history.length > 1 && (fromHub || source && originEntry.backInHistory !== false ||
+    fromWrapper && params.get('hubHistory') === '1');
   function back(event) {
     if (!canGoBack || event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
     history.back();
+  }
+  hub.searchParams.set('host', 'web');
+  ['doctorId', 'projectId', 'scene'].forEach(function (key) {
+    if (params.has(key)) hub.searchParams.set(key, params.get(key));
+  });
+  if (pickerBack) {
+    pickerBack.href = source ? source.href : hub.href;
+    pickerBack.addEventListener('click', back);
+    window.DoctorHubNavigation.pickerReturn = {source: pickerBack.href, backInHistory: !!canGoBack};
+    return;
   }
   var platformPath = new URL('卓睦鸟患管平台-交互原型.html', hub).pathname;
   if (location.pathname === platformPath && /[#&?]hubProfile=1(?:&|$)/.test(location.hash)) {
@@ -67,11 +79,7 @@
 
   function mount() {
     if (document.getElementById('doctor-hub-return')) return;
-    hub.searchParams.set('host', 'web');
     params.getAll('pid').forEach(function (id) { hub.searchParams.append('pid',id); });
-    ['doctorId', 'projectId', 'scene'].forEach(function (key) {
-      if (params.has(key)) hub.searchParams.set(key, params.get(key));
-    });
     var nav = document.createElement('nav');
     nav.id = 'doctor-hub-return';
     nav.setAttribute('aria-label', '工作台导航');
