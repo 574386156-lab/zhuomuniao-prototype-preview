@@ -5,23 +5,23 @@
     {
       "path": "卓睦鸟患管平台-交互原型.html",
       "beforeBytes": 9017412,
-      "afterBytes": 6635,
+      "afterBytes": 7273,
       "originalSha256": "ecf98b37c3ae30075b3c2de542e53bc82d7e5c61d343cbec7c1bc59044722c59",
-      "sha256": "91243c9c4496eacd713dd04e04a71bb498f7b3fd17560ca603515dd01212f3b8"
+      "sha256": "17ca04414966d72e721f0bb05eab2cc6d93102acca2ea771e34cad2d3a53a1f4"
     },
     {
       "path": "卓睦鸟患管助手-患者端-交互原型.html",
       "beforeBytes": 13586035,
-      "afterBytes": 60193,
+      "afterBytes": 70506,
       "originalSha256": "11399ecc5f4b6be8f368815549a53900a37ac7ca75925208e170a77850c97535",
-      "sha256": "02980816d603402498bfc5756bc7e4f93c9b4e75055189daeb3c6961a080c074"
+      "sha256": "72dc10c624c925869da111c5666781ca4c5a845a6ea8e0b75acaf81e66c2a9cd"
     },
     {
       "path": "patient-profile.html",
       "beforeBytes": 13598949,
       "afterBytes": 73850,
       "originalSha256": "70360461496e897bcc7854173c97d0c25b0fb241bc3154e92b1a846b45ba5c60",
-      "sha256": "006251b1391e7b0e3b58c960bbc04519bca166ffc4a904ce7719de4bbabfd5d9"
+      "sha256": "9ae19215c65071555015b7beb9b7c47581aeb3935cb908e8a09b652971c8e05b"
     },
     {
       "path": "卓睦鸟患管后台-交互原型.html",
@@ -517,8 +517,8 @@
       "kind": "script",
       "attributes": " id=\"ops-v3-script\"",
       "path": "page-assets/scripts/ops-v3-script.js",
-      "sha256": "5a4e68bd50815bf397e25981349e45fcdae52f2a3f83cb39d0b58115e0b8b44d",
-      "bytes": 480235,
+      "sha256": "d914dd5e124cf0abf068eb2e00a6f48cd6c049ebe7fbc03cffc5bc396d2d11e5",
+      "bytes": 482126,
       "originalSha256": "2e43d008afebf6ccc79fd9ee0a6521452e8beaadb561368c560c9b1afbbf10fe"
     },
     {
@@ -567,8 +567,8 @@
       "kind": "script",
       "attributes": " type=\"module\"",
       "path": "page-assets/scripts/patient-app-0.js",
-      "sha256": "3947e62e2879f65d9cd1b96fe48f7478c917af0507b1720b988242f4331a1326",
-      "bytes": 457077,
+      "sha256": "18980bf7d34298c595b041141649646f9585581ebc7844e091254f81faa875eb",
+      "bytes": 457113,
       "originalSha256": "66d5322e97267b40d50b447dda3717c2f0f10c6e5e7740a4cf8e41ac7195783c"
     },
     {
@@ -637,8 +637,8 @@
       "kind": "script",
       "attributes": " type=\"module\"",
       "path": "page-assets/scripts/patient-app-0.js",
-      "sha256": "3947e62e2879f65d9cd1b96fe48f7478c917af0507b1720b988242f4331a1326",
-      "bytes": 457077,
+      "sha256": "18980bf7d34298c595b041141649646f9585581ebc7844e091254f81faa875eb",
+      "bytes": 457113,
       "originalSha256": "66d5322e97267b40d50b447dda3717c2f0f10c6e5e7740a4cf8e41ac7195783c"
     },
     {
@@ -724,10 +724,10 @@
   ],
   "totals": {
     "originalHtmlBytes": 36739955,
-    "htmlBytes": 148571,
+    "htmlBytes": 159522,
     "sharedAssetBytes": 12772695,
-    "externalCodeBytes": 2540096,
-    "totalBytes": 15461362,
+    "externalCodeBytes": 2542023,
+    "totalBytes": 15474240,
     "uniqueAssets": 44,
     "assetOccurrences": 101
   }

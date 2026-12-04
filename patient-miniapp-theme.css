@@ -1,0 +1,17 @@
+:root {
+  color-scheme: light;
+  --mini-ink: #19322d;
+  --mini-sub: #4f6761;
+  --mini-accent: #087b68;
+  --mini-primary: #086f5d;
+  --mini-soft: #e8f6ef;
+  --mini-line: #dce9e3;
+  --mini-paper: #fff;
+  --mini-canvas: #f4f9f6;
+  --mini-panel: #fcfefc;
+  --mini-track: #e9f3ed;
+  --mini-card-radius: 16px;
+  --mini-sheet-radius: 23px;
+  --mini-scrim: #172c26a0;
+  --mini-font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+}

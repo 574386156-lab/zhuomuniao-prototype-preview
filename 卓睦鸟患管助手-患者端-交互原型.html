@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>卓睦鸟患管平台 · 交互原型</title>
-    <script type="module" src="./page-assets/scripts/patient-app-0.js?v=3947e62e2879"></script>
+    <script defer src="./page-assets/scripts/patient-app-0.js?v=18980bf7d342"></script>
     <style>@import url("./page-assets/styles/patient-base-1.css?v=6163a1f7c3a3");</style>
 
     <style id="record-complete-styles">
@@ -225,17 +225,93 @@
       .prototype-version-current { flex: none; color: #5a7d9e; font-size: 12px; font-weight: 400; }
       .prototype-version-button:focus-visible,
       .prototype-version-item:focus-visible { outline: 2px solid #174a7a; outline-offset: 2px; }
+      #patient-miniapp-version, #patient-medication-version {
+        --medication-stage-top: 22px;
+        height: 100dvh;
+        overflow: auto;
+        padding: var(--medication-stage-top) 20px 22px;
+        background: radial-gradient(ellipse at 46% 19%, #faffff 0%, #edf4f5 90%);
+      }
+      #patient-miniapp-preview, #medication-preview {
+        position: relative;
+        isolation: isolate;
+        width: min(100%, clamp(410px, calc((100dvh - var(--medication-stage-top) - 22px) * .528), 462px));
+        aspect-ratio: 1533 / 2904;
+        margin: 0 auto;
+      }
+      :is(#patient-miniapp-preview, #medication-preview)::before,
+      :is(#patient-miniapp-preview, #medication-preview)::after { content: ""; position: absolute; pointer-events: none; }
+      :is(#patient-miniapp-preview, #medication-preview)::before {
+        inset: 4.7% 8%;
+        border-radius: 16% / 8%;
+        box-shadow: 0 17px 46px #1c413b20;
+      }
+      :is(#patient-miniapp-preview, #medication-preview)::after {
+        z-index: 1;
+        inset: 0;
+        background: url("./assets/iphone-bezel.png") center / 100% 100% no-repeat;
+      }
+      .medication-phone-screen {
+        position: absolute;
+        inset: 5.94% 11.04% 5.82%;
+        display: grid;
+        grid-template-rows: 50px minmax(0, 1fr) 18px;
+        overflow: hidden;
+        border-radius: 13% / 6.2%;
+        background: radial-gradient(ellipse 73% 150px at 80% 0, #edf9f5, #fcfefd00), #fcfefd;
+      }
+      .medication-phone-status {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 2px 24px 0;
+        color: #111d18;
+        font: 700 15px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      .medication-phone-home {
+        grid-row: 3;
+        width: 110px;
+        height: 4px;
+        margin: 7px auto 0;
+        border-radius: 4px;
+        background: #111d18;
+      }
+      :is(#patient-miniapp-preview, #medication-preview) iframe {
+        grid-row: 2;
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: #fcfefd;
+      }
+      #patient-miniapp-preview iframe { grid-row: 1 / -1; }
+      :is(#patient-miniapp-version, #patient-medication-version) { --medication-stage-top: 69px; }
+      .patient-miniapp-scenarios { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin: -52px auto 8px; padding: 0 12px; color: #30564b; font-size: 13px; }
+      .patient-miniapp-scenarios select { min-height: 36px; max-width: 100%; padding: 5px 9px; border: 1px solid #d8e8e1; border-radius: 9px; background: #fff; color: #2b5246; font: inherit; }
+      @media (max-width: 900px) {
+        :is(#patient-miniapp-version, #patient-medication-version) { --medication-stage-top: 108px; }
+      }
       @media (max-width: 600px) {
         .prototype-version-switcher { top: 12px; left: 12px; }
         .prototype-version-button { max-width: calc(100vw - 120px); padding: 9px 10px; gap: 8px; }
         .prototype-version-menu { max-width: calc(100vw - 24px); }
+        :is(#patient-miniapp-version, #patient-medication-version) { padding: 106px 0 0; background: #fcfefd; }
+        #patient-miniapp-preview, #medication-preview { width: 100%; height: 100%; aspect-ratio: auto; }
+        :is(#patient-miniapp-preview, #medication-preview)::before,
+        :is(#patient-miniapp-preview, #medication-preview)::after,
+        .medication-phone-status,
+        .medication-phone-home { display: none; }
+        .medication-phone-screen { inset: 0; display: block; border-radius: 0; }
+        :is(#patient-miniapp-preview, #medication-preview) iframe { border-top: 1px solid #e7eeeb; }
+        .patient-miniapp-scenarios { justify-content: flex-start; margin-bottom: 6px; }
+        body:is([data-active-prototype-version="v2.0"],[data-active-prototype-version="v1.9"]) .prototype-index-fab { inset: 12px 12px auto auto !important; width: 44px !important; height: 44px !important; }
       }
     </style>
     <nav class="prototype-version-switcher" aria-label="原型版本">
       <button id="prototype-version-button" class="prototype-version-button" type="button"
-        aria-label="切换原型版本，当前为 v1.8 患者病历上传" aria-haspopup="menu"
+        aria-label="切换原型版本，当前为 v2.0 患者小程序" aria-haspopup="menu"
         aria-expanded="false" aria-controls="prototype-version-menu">
-        <span id="prototype-version-button-label" class="prototype-version-button-label">v1.8 患者病历上传</span>
+        <span id="prototype-version-button-label" class="prototype-version-button-label">v2.0 患者小程序</span>
         <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -258,7 +334,7 @@
       body:not([data-active-prototype-version="v1.7"]) #patient-v17-scenarios { display:none; }
       @media (max-width:900px) { #root .phone-stage { padding-top:112px; } }
     </style>
-    <div id="root" data-prototype-version="v1.7" data-prototype-version-label="v1.7 患者注册流程"></div>
+    <div id="root" data-prototype-version="v1.7" data-prototype-version-label="v1.7 患者注册流程" hidden></div>
     <style id="patient-record-flow-styles">
       #patient-record-layer {
         position: absolute;
@@ -1301,6 +1377,45 @@
 
 <style id="patient-upload-styles">@import url("./page-assets/styles/patient-upload-styles.css?v=380e2c6fe6ad");</style>
 
+<section id="patient-miniapp-version" data-prototype-version="v2.0" data-prototype-version-label="v2.0 患者小程序">
+  <div class="patient-miniapp-scenarios">
+    <label for="patient-miniapp-scene">演示场景</label>
+    <select id="patient-miniapp-scene">
+      <option value="single-service">加入单个服务</option>
+      <option value="multi-service">加入多个服务</option>
+      <option value="unlogged">未登录 / 未加入服务</option>
+    </select>
+  </div>
+  <div id="patient-miniapp-preview"></div>
+</section>
+
+<section id="patient-medication-version" data-prototype-version="v1.9" data-prototype-version-label="v1.9 用药计划" hidden>
+  <div class="patient-miniapp-scenarios">
+    <label for="patient-medication-scene">用药场景</label>
+    <select id="patient-medication-scene">
+      <option value="current">当前记录</option>
+      <option value="received">今日存在签收药品</option>
+      <option value="empty">今日不存在签收药品</option>
+      <option value="active">已有用药计划</option>
+    </select>
+  </div>
+  <div id="medication-preview">
+    <div class="medication-phone-screen">
+      <div class="medication-phone-status" aria-hidden="true">
+        <span>9:41</span>
+        <svg width="60" height="14" viewBox="0 0 60 14" fill="currentColor">
+          <path d="M0 9h2.5v4H0zm4-2h2.5v6H4zm4-2h2.5v8H8zm4-3h2.5v11H12z"/>
+          <path d="M18 5.5a10 10 0 0 1 13 0m-11 2.7a7 7 0 0 1 9 0m-7 2.1a4 4 0 0 1 5 0" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="24.5" cy="12.3" r="1"/>
+          <rect x="34.5" y="3.4" width="23" height="9" rx="2" stroke="currentColor" fill="none"/>
+          <rect x="36" y="4.9" width="19.9" height="6" rx="1"/>
+          <path d="M59 6h1v4h-1z"/>
+        </svg>
+      </div>
+      <div class="medication-phone-home" aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
 <script id="patient-v17-scenario-script">
 (() => {
   const nav=document.getElementById('patient-v17-scenarios');
@@ -1326,7 +1441,95 @@
   // 每个版本的完整原型放在独立的 data-prototype-version 容器内。
   const versions = [...document.querySelectorAll('[data-prototype-version]')].sort((a, b) => b.dataset.prototypeVersion.localeCompare(a.dataset.prototypeVersion, undefined, { numeric: true }));
   const items = [];
-  let activeId = versions[0]?.dataset.prototypeVersion || 'v1.8';
+  const params = new URLSearchParams(location.search);
+  if (params.get('source') === 'local') {
+    if (params.get('page') === 'medications' && (!params.has('version') || params.get('version') === 'v2.0')) {
+      params.set('version', 'v1.9');
+    }
+    params.delete('source');
+    const updated = new URL(location.href);
+    updated.search = params.toString();
+    history.replaceState(history.state, '', updated.href);
+  }
+  const requestedVersion = params.get('version');
+  const requestedScene = params.get('scene');
+  const initialVersion = versions.some(panel => panel.dataset.prototypeVersion === requestedVersion)
+    ? requestedVersion : ['normal', 'imported', 'my'].includes(requestedScene) ? 'v1.8' : versions[0].dataset.prototypeVersion;
+  let activeId = initialVersion;
+
+  const previewScreen = document.querySelector('#medication-preview .medication-phone-screen');
+  const miniPreview = document.getElementById('patient-miniapp-preview');
+  const scenePicker = document.getElementById('patient-miniapp-scene');
+  const medicationScenePicker = document.getElementById('patient-medication-scene');
+  const requestedMedicationScene = params.get('medicationScene');
+  if (Array.from(medicationScenePicker.options).some(option => option.value === requestedMedicationScene)) {
+    medicationScenePicker.value = requestedMedicationScene;
+  }
+  const originalBase = 'https://prototype-center-2d7e41.gitlab.io/versions/patient-miniapp-upgrade/prototypes/';
+  const knownScenes = Array.from(scenePicker.options, option => option.value);
+  scenePicker.value = requestedScene === 'unjoined' ? 'unlogged'
+    : knownScenes.includes(requestedScene) ? requestedScene : 'single-service';
+
+  function originalScreen() {
+    const scene = scenePicker.value;
+    const path = scene === 'unlogged' ? 'unjoined/screen.html?v=20261127-7'
+      : scene === 'multi-service' ? 'multi-service/screen.html?v=20261127-multi-60'
+      : 'multi-service/screen.html?scenario=weight&v=20261127-single-37';
+    const url = new URL(path, originalBase);
+    const page = params.get('page');
+    if (scene !== 'unlogged') {
+      if (page === 'medications') url.hash = scene === 'single-service' ? 'meds/weight' : 'medications';
+      else if (page === 'mine' || page === 'records') url.hash = page;
+      else if (page === 'followup') url.hash = 'follow-up';
+    }
+    return url;
+  }
+
+  function openMiniapp() {
+    const screen = document.createElement('div');
+    screen.className = 'medication-phone-screen';
+    const frame = document.createElement('iframe');
+    frame.title = '患者小程序原版';
+    frame.referrerPolicy = 'no-referrer';
+    frame.src = originalScreen().href;
+    screen.appendChild(frame);
+    miniPreview.appendChild(screen);
+  }
+
+  scenePicker.addEventListener('change', () => {
+    const frame = miniPreview.querySelector('iframe');
+    if (frame) frame.src = originalScreen().href;
+  });
+
+  function patientPlanUrl() {
+    const url = new URL('./medication-patient.html', location.href);
+    url.searchParams.set('from', 'patient-prototype');
+    if (medicationScenePicker.value !== 'current') {
+      url.searchParams.set('medicationScene', medicationScenePicker.value);
+      return url.href;
+    }
+    const pid = params.get('pid')?.trim() || 'patient-demo-1';
+    url.searchParams.set('pid', pid);
+    const name = params.get('patient')?.trim() || (pid === 'patient-demo-1' ? '王德华' : '');
+    if (name) url.searchParams.set('patient', name);
+    return url.href;
+  }
+
+  function openPatientPlan() {
+    const frame = document.createElement('iframe');
+    frame.title = '患者用药计划';
+    frame.src = patientPlanUrl();
+    previewScreen.appendChild(frame);
+  }
+
+  medicationScenePicker.addEventListener('change', () => {
+    const frame = previewScreen.querySelector('iframe');
+    if (frame) frame.src = patientPlanUrl();
+    const currentUrl = new URL(location.href);
+    if (medicationScenePicker.value === 'current') currentUrl.searchParams.delete('medicationScene');
+    else currentUrl.searchParams.set('medicationScene', medicationScenePicker.value);
+    history.replaceState(history.state, '', currentUrl.href);
+  });
 
   function closeMenu(returnFocus = false) {
     menu.hidden = true;
@@ -1339,6 +1542,8 @@
     if (!selected) return;
     activeId = id;
     versions.forEach(panel => { panel.hidden = panel !== selected; });
+    if (id === 'v2.0' && !miniPreview.querySelector('iframe')) openMiniapp();
+    if (id === 'v1.9' && !previewScreen.querySelector('iframe')) openPatientPlan();
     const name = selected.dataset.prototypeVersionLabel || id;
     label.textContent = name;
     trigger.setAttribute('aria-label', `切换原型版本，当前为 ${name}`);
@@ -1370,6 +1575,10 @@
     item.append(name, current);
     item.addEventListener('click', () => {
       selectVersion(item.dataset.versionId);
+      const currentUrl = new URL(location.href);
+      currentUrl.searchParams.set('version', activeId);
+      if (activeId === 'v2.0') currentUrl.searchParams.set('scene', scenePicker.value);
+      history.replaceState(history.state, '', currentUrl.href);
       closeMenu(true);
     });
     options.appendChild(item);
@@ -1405,5 +1614,7 @@
 })();
     </script>
 <script id="patient-upload-script" src="./page-assets/scripts/patient-upload-script.js?v=db2982312653"></script>
+<script defer src="./shared/mobile-swipe-back.js?v=9014937dadd7"></script>
+<script defer src="./patient-swipe-back.js"></script>
   </body>
 </html>

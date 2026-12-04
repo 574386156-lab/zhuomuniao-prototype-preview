@@ -14,6 +14,7 @@
           "material-create": { label: "新建素材", parent: "运营管理" },
           "material-detail": { label: "素材详情", parent: "运营管理" },
           "message-tasks": { label: "消息触达", parent: "运营管理" },
+          "moments": { label: "朋友圈触达", parent: "运营管理" },
           "message-task-create": { label: "新建消息任务", parent: "运营管理" },
           "followup-rules": { label: "随访规则", parent: "运营管理" },
           "care-entry": { label: "合规服务入口", parent: "运营管理" },
@@ -26,7 +27,7 @@
           { label: "注册管理", icon: "fa-user-plus", children: [{ label: "患者注册场景码配置", route: "patient-scenes" }] },
           { label: "患者管理", icon: "fa-hospital-user", children: [{ label: "患者档案", route: "patient-archives" }, { label: "医生工作台", href: "./doctor-hub.html?host=web" }, { label: "标签管理", route: "tag-management" }] },
           { label: "会话管理", icon: "fa-comment-dots", children: [{ label: "聚合聊天", route: "aggregate-chat", openInNewWindow: true }, { label: "成员分配与接待管理", route: "member-assignment" }] },
-          { label: "运营管理", icon: "fa-chart-column", children: [{ label: "素材管理", route: "materials" }, { label: "消息触达", route: "message-tasks" }, { label: "随访规则", route: "followup-rules" }, { label: "患者列表", route: "ops-patients" }] },
+          { label: "运营管理", icon: "fa-chart-column", children: [{ label: "素材管理", route: "materials" }, { label: "消息触达", route: "message-tasks" }, { label: "朋友圈触达", route: "moments" }, { label: "随访规则", route: "followup-rules" }, { label: "患者列表", route: "ops-patients" }] },
           { label: "Bot 管理", icon: "fa-robot", children: [{ label: "Bot 配置", route: "bot-config" }, { label: "智能体管理", route: "agent-admin", external: true }, { label: "智能体工作台（先不做）", route: "agent-management" }] }
         ];
         var TYPE_ICONS = {
@@ -1897,7 +1898,7 @@
         window.addEventListener("quick-reply-host-tenant-changed",function(){
           if(quickRepliesStandalone)return;
           syncQuickReplyTenantContext();
-          if(shell && shell.querySelector('.ops-quick-reply-page'))render();
+          if(shell && shell.querySelector('.ops-quick-reply-page,.moments-page'))render();
         });
         function quickReplyTypeCounts(value) {
           var keyword=String(value||"").trim().toLowerCase(),counts={"全部类型":0};
@@ -2386,6 +2387,7 @@
           if (route === "material-create") return renderMaterialFormPage();
           if (route === "material-detail") return renderMaterialDetailPage();
           if (route === "message-tasks") return renderMessageListPage();
+          if (route === "moments") return '<section class="ops-page-scroll moments-page" data-moments-page></section>';
           if (route === "message-task-create") return renderMessageTaskCreatePage();
           if (route === "followup-rules") return renderFollowupRulesPage();
           if (route === "care-entry") return renderCareEntryPage();
@@ -2466,6 +2468,7 @@
           var route = currentRoute();
           var legacyPanels = document.querySelectorAll("#root .sidebar, #root .workspace");
           if (!isOpsRoute(route)) {
+            if(window.PrototypeMoments)window.PrototypeMoments.mount(null);
             stopChatInboxTimeClock();
             if(window.WorkbenchTabs)window.WorkbenchTabs.mount(null);
             if (shell) shell.remove();
@@ -2491,6 +2494,30 @@
           }
           var workspace = scopedHubProfile ? renderHubRecord(route) : renderSidebar(route) + '<main class="ops-workspace">' + renderPageTabs(route) + renderRoute(route) + "</main>";
           shell.innerHTML = workspace + renderModal() + (state.toast ? '<div class="ops-toast" role="status">' + icon("fa-circle-check") + "<span>" + escapeHtml(state.toast) + "</span></div>" : "");
+          if(window.PrototypeMoments) {
+            var momentsHost = shell.querySelector('[data-moments-page]');
+            if (momentsHost) {
+              syncQuickReplyTenantContext();
+              var momentsTenant = state.chatMaterialTenant;
+              window.PrototypeMoments.mount(momentsHost, {
+                tenantId: momentsTenant,
+                doctors: momentsTenant === 'guangde' ? doctorOptions : [],
+                audienceSegments: momentsTenant === 'guangde' ? patientArchiveTagOptions.filter(function(tag) {
+                  return tag.level1 === '患者分层';
+                }).map(function(tag) { return tag.name; }) : [],
+                audiencePatients: momentsTenant === 'guangde' ? patientArchives.flatMap(function(patient) {
+                  var doctor = doctorOptions.find(function(item) { return item.name === patient.doctor; });
+                  return doctor ? [{id:patient.id, name:patient.name, doctorId:doctor.id, project:patient.project, tags:patient.tags}] : [];
+                }) : [],
+                listMaterials: function() {
+                  var scopes = momentsTenant === 'guangde' ? ['个人素材','租户素材','平台素材'] : ['平台素材'];
+                  return scopes.flatMap(function(scope) {
+                    return materials[scope].map(function(item) { return Object.assign({ scope:scope }, item); });
+                  });
+                }
+              });
+            } else window.PrototypeMoments.mount(null);
+          }
           syncChatInboxTimeClock();
           if(chatFocus){var sameScope=chatFocus.field==='chat.draft'?chatFocus.draftScope===state.chatDraftScope:chatFocus.attribute==='data-modal'?chatFocus.conversationKey===state.chatConversationSelectedKey:true;var restored=Array.from(shell.querySelectorAll('input,textarea')).find(function(n){return n.getAttribute(chatFocus.attribute)===chatFocus.field;});if(sameScope&&restored){restored.value=chatFocus.value;restored.focus({preventScroll:true});if(typeof chatFocus.start==='number'&&restored.setSelectionRange)try{restored.setSelectionRange(chatFocus.start,chatFocus.end,chatFocus.direction);}catch(error){}}}
           if (window.PrototypeSelect) window.PrototypeSelect.enhance(shell);
@@ -4694,7 +4721,7 @@
           var definitions = {
             "患者管理": MENU.find(function (group) { return group.label === "患者管理"; }).children,
             "会话管理": [{ label: "聚合聊天", route: "aggregate-chat", openInNewWindow: true }, { label: "成员分配与接待管理", route: "member-assignment" }],
-            "运营管理": [{ label: "素材管理", route: "materials" }, { label: "消息触达", route: "message-tasks" }]
+            "运营管理": [{ label: "素材管理", route: "materials" }, { label: "消息触达", route: "message-tasks" }, { label: "朋友圈触达", route: "moments" }]
           };
           sidebar.querySelectorAll(".nav-group").forEach(function (group) {
             var buttonNode = group.querySelector(":scope > .nav-item");
