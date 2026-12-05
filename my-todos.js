@@ -11,7 +11,22 @@
  var patientLocked=entryParams.has('pid')||hubEntry&&(entryParams.has('patientId')||entryParams.get('patientScoped')==='1');
  var actor=model.actor();
  var unavailableScope=(hubEntry||patientLocked)&&['doctorId','projectId'].some(function(key){return entryParams.has(key)&&actor[key]!==entryParams.get(key);});
- var state={help:false,filterOpen:false,filterDraft:null,filterError:'',statusByTab:{pending:'all',history:'all'},tab:'pending',query:'',type:'all',status:'all',period:'all',from:'',to:'',detail:'',phoneVisible:false,phoneContext:'',drafts:Object.create(null),error:'',notice:'',patientScoped:patientLocked||unavailableScope||entryParams.get('patientScoped')==='1'||!!entryPatientId,patientId:unavailableScope?'':entryPatientId,patientName:patientLocked||unavailableScope?'':String(entryParams.get('patientName')||'').trim()};
+ var validHubScope=hubEntry&&!unavailableScope&&entryParams.getAll('patientId').every(function(id){return id.trim()===entryPatientId;})&&isHubPatient(entryPatientId);
+ var canViewAll=!unavailableScope&&(!patientLocked||validHubScope);
+ var allPatients=validHubScope&&history.state&&history.state.myTodosAllPatients===entryPatientId;
+ var state={help:false,filterOpen:false,filterDraft:null,filterError:'',statusByTab:{pending:'all',history:'all'},tab:'pending',query:'',type:'all',status:'all',period:'all',from:'',to:'',detail:'',phoneVisible:false,phoneContext:'',drafts:Object.create(null),error:'',notice:'',patientScoped:!allPatients&&(patientLocked||unavailableScope||entryParams.get('patientScoped')==='1'||!!entryPatientId),patientId:unavailableScope||allPatients?'':entryPatientId,patientName:patientLocked||unavailableScope?'':String(entryParams.get('patientName')||'').trim()};
+ function isHubPatient(pid){
+  if(/^patient-demo-[1-4]$/.test(pid))return true;
+  if(!/^(pa|op)-\d+$/.test(pid))return false;
+  try{
+   var patient=JSON.parse(sessionStorage.getItem('doctor-hub.patient.'+pid));
+   if(!patient||patient.id!==pid||!patient.name||!patient.detailHref)return false;
+   var detail=new URL(patient.detailHref,location.href),platform=new URL('卓睦鸟患管平台-交互原型.html',location.href);
+   var route=pid.startsWith('pa-')?'patient-archive-detail':'ops-patients',hash='#'+route+'?id='+pid;
+   return detail.origin===platform.origin&&detail.pathname===platform.pathname&&(detail.hash===hash||detail.hash===hash+'&hubProfile=1')&&
+     (!patient.doctorId||patient.doctorId===actor.doctorId)&&(!patient.projectId||patient.projectId===actor.projectId);
+  }catch(error){return false;}
+ }
  var searchComposing=false,composingInput=null,deferredRender=false;
  var draftKey='zmn.prototype.my-todos.web-drafts.'+[model.actor().tenantId,model.actor().projectId,model.actor().doctorId].join('|');
  try{var savedDrafts=JSON.parse(sessionStorage.getItem(draftKey)||'{}');if(savedDrafts&&typeof savedDrafts==='object'&&!Array.isArray(savedDrafts))Object.keys(savedDrafts).forEach(function(id){if(typeof savedDrafts[id]==='string')state.drafts[id]=savedDrafts[id].slice(0,1000);});}catch(error){}
@@ -43,7 +58,19 @@
   return '<div class="mt-filter-backdrop"'+(state.help?' inert aria-hidden="true"':'')+'><section class="mt-filter-dialog" data-mt-filter-dialog role="dialog" aria-modal="true" aria-labelledby="mt-filter-title"><header><h2 id="mt-filter-title">筛选待办</h2><button type="button" data-mt-action="filter-close" aria-label="关闭筛选">×</button></header><div class="mt-filter-body"><section><h3>待办类型</h3>'+filterChoices('type',[{value:'all',label:'全部类型'}].concat(types),f.type)+'</section>'+(state.tab==='history'?'<section><div class="mt-filter-heading"><h3>状态</h3>'+help()+'</div>'+filterChoices('status',[{value:'all',label:'全部状态'}].concat(selectableStatuses(f)),f.status)+'</section>':'')+(state.tab==='history'?'<section><h3>结束日期</h3>'+filterChoices('period',dates,f.period)+(f.period==='custom'?'<div class="mt-date-range"><label>开始日期<input type="date" data-mt-field="from" aria-label="开始日期" max="'+day(Date.now())+'" value="'+esc(f.from)+'"></label><span>至</span><label>结束日期<input type="date" data-mt-field="to" aria-label="结束日期" max="'+day(Date.now())+'" value="'+esc(f.to)+'"></label></div>':'')+'</section>':'')+(state.filterError?'<p class="mt-filter-error" role="alert">'+esc(state.filterError)+'</p>':'')+'</div><footer><button type="button" class="mt-filter-reset" data-mt-action="filter-reset">重置</button><button type="button" class="mt-filter-apply" data-mt-action="filter-apply">查看结果</button></footer></section></div>';
  }
  function patientLabel(){var task=state.patientId&&model.list({patientId:state.patientId})[0];return task&&task.patient||state.patientName||'当前患者';}
- function clearPatientScope(){if(patientLocked||unavailableScope)return;state.patientScoped=false;state.patientId='';state.patientName='';state.query='';state.type='all';state.status='all';state.statusByTab={pending:'all',history:'all'};state.period='all';state.from='';state.to='';state.notice='';var url=new URL(location.href);url.searchParams.delete('patientId');url.searchParams.delete('patientName');url.searchParams.delete('patientScoped');window.history.replaceState(null,'',url.href);render();}
+ function clearPatientScope(){
+  if(!state.patientScoped||!canViewAll)return;
+  state.patientScoped=false;state.patientId='';state.patientName='';state.query='';state.type='all';state.status='all';
+  state.statusByTab={pending:'all',history:'all'};state.period='all';state.from='';state.to='';state.notice='';
+  if(validHubScope){
+   // Keep the originating PID in the URL so the workbench return link keeps its context.
+   history.replaceState(Object.assign({},history.state,{myTodosAllPatients:entryPatientId}),'');
+  }else{
+   var url=new URL(location.href);url.searchParams.delete('patientId');url.searchParams.delete('patientName');url.searchParams.delete('patientScoped');
+   history.replaceState(null,'',url.href);
+  }
+  render();
+ }
  function filterSummary(){var parts=[];if(state.patientScoped)parts.push({field:'patient',label:patientLabel()});if(state.type!=='all')parts.push({field:'type',label:types.find(function(t){return t.value===state.type;}).label});if(state.tab==='history'&&state.status!=='all')parts.push({field:'status',label:statusLabel({type:state.type,status:state.status})});if(state.tab==='history'&&state.period!=='all')parts.push({field:'period',label:state.period==='custom'?state.from+' 至 '+state.to:({today:'今天',yesterday:'昨天',week:'近7天'}[state.period])});return parts.length?'<div class="mt-filter-summary" aria-label="已选筛选条件">'+parts.map(function(p){return p.field==='patient'?'<span class="mt-patient-scope" aria-label="当前患者">'+esc(p.label)+'</span>':'<button type="button" data-mt-clear-filter="'+p.field+'" aria-label="清除'+esc(p.label)+'筛选">'+esc(p.label)+'<span aria-hidden="true">×</span></button>';}).join('')+'</div>':'';}
  function help(){return '<button type="button" class="mt-help-button" data-mt-action="status-help" aria-label="待办状态说明" aria-haspopup="dialog" aria-expanded="'+state.help+'" aria-controls="mt-status-dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 10.5v6M12 7.5v.3" stroke-linecap="round"/></svg></button>';}
  function helpDialog(){return '<div class="mt-help-backdrop"><section id="mt-status-dialog" class="mt-help-dialog" data-mt-help-dialog role="dialog" aria-modal="true" aria-labelledby="mt-help-title"><header><h2 id="mt-help-title">待办状态</h2></header><div class="mt-help-body" tabindex="0" role="region" aria-label="状态定义">'+statuses.map(function(status){return '<section class="mt-help-definition"><h4>'+esc(status.label)+'</h4><p>'+esc(status.description)+'</p></section>';}).join('')+'</div><footer><button type="button" class="mt-help-close" data-mt-action="help-close">我知道了</button></footer></section></div>';}
@@ -66,7 +93,7 @@
   if(state.tab==='history')items.sort(function(a,b){return b.finishedAt-a.finishedAt;});
   var previousDay='',rows=items.map(function(task){var heading='';if(state.tab==='history'){var date=day(task.finishedAt);if(date!==previousDay){previousDay=date;heading='<h2 class="mt-day-title">'+(date===day(Date.now())?'今天 · ':date===shift(day(Date.now()),-1)?'昨天 · ':'')+date+'</h2>';}}return heading+card(task);}).join('');if(!items.length){
    var filtered=!!(state.query||state.type!=='all'||state.status!=='all'||state.tab==='history'&&state.period!=='all'),transferRecords=state.tab==='pending'&&state.type==='conversation'&&!state.query&&state.status==='all'?scoped.filter(function(task){return task.type==='conversation'&&(task.status==='completed'||task.status==='expired');}).length:0;
-   if(state.patientScoped&&!scopeTab.length)rows='<div class="mt-empty mt-patient-empty"><p>'+(!state.patientId?'暂无法获取当前患者的待办':state.tab==='pending'?'当前患者暂无待办':'当前患者暂无历史记录')+'</p>'+(patientLocked||unavailableScope?'':'<button type="button" data-mt-action="patient-all">查看全部待办</button>')+'</div>';
+   if(state.patientScoped&&!scopeTab.length)rows='<div class="mt-empty mt-patient-empty"><p>'+(!state.patientId?'暂无法获取当前患者的待办':state.tab==='pending'?'当前患者暂无待办':'当前患者暂无历史记录')+'</p>'+(canViewAll?'<button type="button" data-mt-action="patient-all">查看全部待办</button>':'')+'</div>';
    else rows=transferRecords?'<div class="mt-empty"><p>当前没有待处理的转接待办</p><button type="button" data-mt-action="transfer-history">查看转接记录（'+transferRecords+'）</button></div>':'<div class="mt-empty">'+(range.error&&state.tab==='history'?'':filtered?'没有符合筛选条件的待办':state.tab==='pending'?'暂无待办':'暂无处理记录')+(filtered?'<button type="button" data-mt-action="reset">清除筛选</button>':'')+'</div>';
   }
   var count=filterCount(),toolbar='<section class="mt-toolbar"><nav class="mt-tabs" aria-label="待办与历史"><button type="button" data-mt-tab="pending" class="'+(state.tab==='pending'?'is-active':'')+'">待办 <b>'+pending.length+'</b></button><button type="button" data-mt-tab="history" class="'+(state.tab==='history'?'is-active':'')+'">历史 <b>'+history.length+'</b></button></nav><div class="mt-search-row"><label class="mt-search">'+icon('search')+'<input type="search" data-mt-field="query" aria-label="搜索患者或待办" placeholder="搜索患者或待办" value="'+esc(state.query)+'"></label><button type="button" class="mt-filter-trigger'+(count?' is-active':'')+'" data-mt-action="filter-open" aria-haspopup="dialog" aria-expanded="'+state.filterOpen+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>筛选</span>'+(count?'<b>'+count+'</b>':'')+'</button></div>'+filterSummary()+'</section>';

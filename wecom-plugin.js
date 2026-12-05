@@ -287,7 +287,12 @@
   }
   function handleTodoFilterClick(event){
     if(todoHelpOpen)return false;
-    if(!hubNavigation&&!todoFilterDraft&&event.target.closest('[data-wc-all-patients]')){todoPatientId='';todoPatientName='';todoPatientScoped=false;todoType='all';todoSearch='';todoStatus={pending:'all',history:'all'};historyPeriod='all';history.replaceState(history.state,'','#todos');showTodos();return true;}
+    if(!todoFilterDraft&&event.target.closest('[data-wc-all-patients]')){
+      todoPatientId='';todoPatientName='';todoPatientScoped=false;todoType='all';todoSearch='';
+      todoStatus={pending:'all',history:'all'};historyPeriod='all';
+      history.replaceState(history.state,'',todoListHash());
+      route();return true;
+    }
     if(event.target.closest('[data-wc-filter-open]')){openTodoFilters();return true;}
     if(event.target.closest('[data-wc-filter-close]')||event.target.classList.contains('wc-filter-backdrop')){closeTodoFilters(false);return true;}
     if(event.target.closest('[data-wc-filter-apply]')&&todoFilterDraft){closeTodoFilters(true);return true;}
@@ -353,7 +358,7 @@
     var pending=items.filter(function(item){return item.status==='pending'||item.status==='in_progress';}),history=items.filter(function(item){if(item.status!=='completed'&&item.status!=='expired'||!Number.isFinite(item.finishedAt)||range.error)return false;var day=historyDay(item.finishedAt);return day>=range.from&&day<=range.to;}),visible=(todoTab==='history'?history:pending).filter(todoStatusMatches);
     var tabs='<nav class="wc-todo-tabs" aria-label="我的待办"><button type="button" class="'+(todoTab==='pending'?'is-active':'')+'" data-wc-todo-tab="pending">待办 <i>'+pending.length+'</i></button><button type="button" class="'+(todoTab==='history'?'is-active':'')+'" data-wc-todo-tab="history">历史 <i>'+history.length+'</i></button></nav>';
     var rows=visible.length?(todoTab==='history'?renderHistory(visible):visible.map(todoCard).join('')):query||todoFilterChips().length?emptyStatus():'<p class="wc-empty wc-todo-empty">'+(todoTab==='history'?'暂无待办记录':'暂无待办')+'</p>';
-    if(todoPatientScoped&&!visible.length&&!scoped.some(function(item){return todoTab==='pending'?item.status==='pending'||item.status==='in_progress':item.status==='completed'||item.status==='expired';}))rows='<div class="wc-empty wc-todo-empty wc-patient-empty"><p>'+(!todoPatientId?'暂无法获取当前患者的待办':todoTab==='pending'?'当前患者暂无待办':'当前患者暂无历史记录')+'</p>'+(hubNavigation?'':'<button type="button" data-wc-all-patients>查看全部待办</button>')+'</div>';
+    if(todoPatientScoped&&!visible.length&&!scoped.some(function(item){return todoTab==='pending'?item.status==='pending'||item.status==='in_progress':item.status==='completed'||item.status==='expired';}))rows='<div class="wc-empty wc-todo-empty wc-patient-empty"><p>'+(!todoPatientId?'暂无法获取当前患者的待办':todoTab==='pending'?'当前患者暂无待办':'当前患者暂无历史记录')+'</p><button type="button" data-wc-all-patients>查看全部待办</button></div>';
     else if(!todoPatientScoped&&todoTab==='pending'&&todoType==='conversation'&&!visible.length&&!query&&todoStatus.pending==='all')rows=transferHistoryEmpty()||rows;
     app.innerHTML='<section class="wc-todos-surface"'+(todoHelpOpen||todoFilterDraft?' inert aria-hidden="true"':'')+'>'+header('我的待办',todoOrigin==='#notifications/my-todos'?'notifications':todoPatientId&&current&&current.patientId===todoPatientId?'chat':'messages')+tabs+todoFilterToolbar()+'<section class="wc-todo-list wc-my-todo-list'+(todoTab==='history'?' is-history':'')+'" aria-label="'+(todoTab==='history'?'待办历史':'待办列表')+'">'+rows+'</section></section>'+todoFilterDialog()+statusDialog();
     var list=app.querySelector('.wc-todo-list');if(list)list.scrollTop=scroll;
@@ -622,9 +627,11 @@
   function isAssistantHub(hash){return hash.split('?')[0]==='#doctor-hub/assistant';}
   function isHubPicker(hash){return hash.split('?')[0]==='#doctor-hub/patients';}
   function todoHubParams(pid){
-    var params=new URLSearchParams({hub:hubNavigation.includes('?')?'patient':'global'});
+    var originPid=new URLSearchParams(hubNavigation.split('?')[1]).get('pid');
+    var params=new URLSearchParams({hub:originPid?'patient':'global'});
     if(isAssistantHub(hubNavigation))params.set('hubView','assistant');
     if(pid)params.set('pid',pid);
+    else if(originPid)params.set('returnPid',originPid);
     return params;
   }
   function hubPatient(pid){
@@ -751,9 +758,10 @@
     if(!hubNavigation){navigate('#chat/'+person);return;}
     var task=todos.get(button.getAttribute('data-wc-todo-id'));
     if(!task||task.person!==person||(todoPatientScoped&&task.patientId!==todoPatientId))return;
-    var params=new URLSearchParams({pid:task.patientId,from:'todos',hub:hubNavigation.includes('?')?'patient':'global'});
-    if(isAssistantHub(hubNavigation))params.set('hubView','assistant');
+    var params=todoHubParams(todoPatientId);
     if(todoPatientScoped&&params.get('hub')==='global')params.set('scope','patient');
+    params.set('pid',task.patientId);
+    params.set('from','todos');
     navigate('#chat/'+encodeURIComponent(person)+'?'+params.toString());
   }
   function showHubRoute(feature,params,entry){
@@ -846,7 +854,9 @@
       hubNavigation=doctorHubHash(person.patientId,routeParams.get('hubView'));
       if(routeParams.get('from')==='todos'){
         var backParams=new URLSearchParams({hub:routeParams.get('hub')==='global'?'global':'patient'});
-        if(backParams.get('hub')==='patient'||routeParams.get('scope')==='patient')backParams.set('pid',person.patientId);
+        var returnPid=routeParams.get('returnPid');
+        if(backParams.get('hub')==='patient'&&hubPatient(returnPid))backParams.set('returnPid',returnPid);
+        else if(backParams.get('hub')==='patient'||routeParams.get('scope')==='patient')backParams.set('pid',person.patientId);
         if(routeParams.get('hubView')==='assistant')backParams.set('hubView','assistant');
         hubNavigation='#todos?'+backParams.toString();
       }
@@ -857,8 +867,10 @@
     }
     if((parts[0]==='todos'||parts[0]==='todo')&&routeParams.has('hub')){
       var scoped=routeParams.has('pid'),pid=routeParams.get('pid');
-      if((scoped&&!hubPatient(pid))||(!scoped&&routeParams.get('hub')!=='global')){showDoctorHub(pid||'');return;}
-      hubNavigation=doctorHubHash(routeParams.get('hub')==='global'?null:pid,routeParams.get('hubView'));
+      var originPid=scoped?pid:routeParams.get('returnPid');
+      var globalHub=routeParams.get('hub')==='global';
+      if((scoped&&!hubPatient(pid))||(!globalHub&&!hubPatient(originPid))){showDoctorHub(pid||'');return;}
+      hubNavigation=doctorHubHash(globalHub?null:originPid,routeParams.get('hubView'));
     }
     if(routeVersion===1&&(parts[0]==='todos'||!parts[0])){
       var contextKeys=['patientId','patientName','patientScoped','groupId'];

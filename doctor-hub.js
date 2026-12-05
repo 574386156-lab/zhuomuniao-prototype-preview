@@ -340,7 +340,9 @@
   const historyEnd = $('history-end');
   const historyToast = $('history-toast');
   const scope = ['host', 'sidebarEnv', 'projectId', 'doctorId'].map(key => params.get(key) || '');
-  const conversationKey = 'doctor-hub.chat.v2.' + JSON.stringify([...scope, patient?.id || '', patient?.scene || '']);
+  const scopeKey = JSON.stringify(scope);
+  const previousConversationPrefix = 'doctor-hub.chat.v2.';
+  const conversationKey = 'doctor-hub.chat.v3.' + scopeKey;
   const timeZone = 'Asia/Shanghai';
   const dayFormat = new Intl.DateTimeFormat('en-GB', {timeZone, year:'numeric', month:'2-digit', day:'2-digit'});
   const clockFormat = new Intl.DateTimeFormat('zh-CN', {timeZone, hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
@@ -376,13 +378,47 @@
     return dateLabel;
   }
 
-  function readSessions() {
-    if (!store || memoryOnly) return sessions;
-    const raw = store.getItem(conversationKey);
-    if (!raw) return {};
+  function parseSessions(raw) {
     const data = JSON.parse(raw);
     if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid chat history');
     return data;
+  }
+
+  function importPatientSessions() {
+    const days = {};
+    for (let index = 0; index < store.length; index++) {
+      const key = store.key(index);
+      if (!key?.startsWith(previousConversationPrefix)) continue;
+      try {
+        const previousScope = JSON.parse(key.slice(previousConversationPrefix.length));
+        if (!Array.isArray(previousScope) || previousScope.length !== scope.length + 2 ||
+            JSON.stringify(previousScope.slice(0, scope.length)) !== scopeKey) continue;
+        for (const [day, records] of Object.entries(parseSessions(store.getItem(key)))) {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Array.isArray(records)) continue;
+          const turns = records.filter(record => typeof record?.text === 'string' && record.text.length <= field.maxLength)
+            .map(({text, sentAt, repliedAt, answer}) => {
+              // Keep recognized intents so old follow-ups still refer to the original feature.
+              // Rebuild the answer without the previous patient's identity or response copy.
+              const matches = Array.isArray(answer?.features)
+                ? answer.features.map(id => kb.entries.find(entry => entry.id === id)).filter(Boolean)
+                : [];
+              return {text, sentAt, repliedAt, answer:matches.length ? matchedAnswer(matches, answer.patientTodos === true) : undefined};
+            });
+          if (turns.length) days[day] = (days[day] || []).concat(turns);
+        }
+      } catch { /* A corrupt older session does not prevent importing other conversations. */ }
+    }
+    for (const records of Object.values(days)) records.sort((a, b) => (a.sentAt || 0) - (b.sentAt || 0));
+    if (Object.keys(days).length) {
+      try { store.setItem(conversationKey, JSON.stringify(days)); } catch { memoryOnly = true; }
+    }
+    return days;
+  }
+
+  function readSessions() {
+    if (!store || memoryOnly) return sessions;
+    const raw = store.getItem(conversationKey);
+    return raw ? parseSessions(raw) : importPatientSessions();
   }
 
   function saveSessions() {
@@ -393,7 +429,7 @@
   }
 
   function renderDay(records) {
-    const context = {matches:[], selected:null, patientTodos:false, lastTime:null};
+    const context = {matches:[], patientTodos:false, lastTime:null};
     const nodes = (Array.isArray(records) ? records : [])
       .filter(record => typeof record?.text === 'string' && record.text.length <= field.maxLength)
       .map(record => renderTurn(record, context));
@@ -412,11 +448,11 @@
     }
     turn.append(message);
   }
-  function featureOverview(overviewGroups) {
+  function featureOverview() {
     const overview = el('div','answer-overview');
-    for (const {group, entries} of overviewGroups) {
+    for (const group of groups) {
       const list = el('ul');
-      for (const entry of entries) {
+      for (const entry of available.filter(item => item.group === group)) {
         const item = el('li');
         item.append(el('strong','',entry.name), ' · ' + entry.description);
         list.append(item);
@@ -426,64 +462,57 @@
     return overview;
   }
 
-  function answerQuestion(text, context) {
-    const named = roster.filter(row => text.includes(row.name));
-    let selected = patient || (named.length === 1 ? named[0] : null);
-    const conflicting = patient && named.some(row => row.name !== patient.name);
-    const followup = /^(怎么用|怎么操作|在哪里|在哪|怎么进入|打开它|如何使用)[？?。！!]*$/.test(text);
-    let patientTodos = /(?:这位|当前|该|这个)患者|患者的(?:待办|随访)/.test(text);
-    let matches = conflicting ? [] : kb.find(text,available);
-    if (!matches.length && !conflicting && followup) {
-      matches = context.matches;
-      selected = selected || context.selected;
-      patientTodos = context.patientTodos;
-    }
-    const patientId = selected?.id;
-    const features = matches.map(entry => entry.id);
-    if (conflicting) return {copy:`当前入口只显示${patient.name}的数据。请从目标患者的会话进入。`, patientId, features};
-    if (matches.length) {
-      const copy = matches.length === 1 ? matches[0].answer : '这件事可以从以下功能办理，请选择要打开的入口。';
-      return {copy, patientId, features, patientTodos};
-    }
-    if (available.length && kb.asksForOverview(text)) {
-      const overview = groups.map(group => ({group,
-        entries:available.filter(entry => entry.group === group).map(({name, description}) => ({name, description}))
-      }));
-      return {copy:'目前可以使用这些功能。', patientId, features, overview, showDirectory:true};
-    }
-    return {copy:'还没找到对应的功能。你可以换个说法，或到功能目录查找。', patientId, features, showDirectory:true};
+  const patientEntryGuidance = '请从要查看的患者会话进入。';
+
+  function matchedAnswer(matches, patientTodos) {
+    const copy = matches.length === 1 ? matches[0].answer : '这件事可以从以下功能办理，请选择要打开的入口。';
+    return {copy, features:matches.map(entry => entry.id), patientTodos};
   }
 
-  function replyCopy(answer, matches, selected, patientTodos) {
+  function answerQuestion(text, context) {
+    const followup = /^(怎么用|怎么操作|在哪里|在哪|怎么进入|打开它|如何使用)[？?。！!]*$/.test(text);
+    let patientTodos = /(?:这位|当前|该|这个)患者|患者的(?:待办|随访)/.test(text);
+    let matches = kb.find(text,available);
+    if (!matches.length && followup) {
+      matches = context.matches;
+      patientTodos = context.patientTodos;
+    }
+    if (matches.length) return matchedAnswer(matches, patientTodos);
+    if (available.length && kb.asksForOverview(text)) {
+      return {copy:'目前可以使用这些功能。', features:[], overview:true, showDirectory:true};
+    }
+    return {copy:'还没找到对应的功能。你可以换个说法，或到功能目录查找。', features:[], showDirectory:true};
+  }
+
+  function replyCopy(answer, matches, patientTodos) {
+    if (answer.features.length && !matches.length) return '当前入口暂不支持该功能。';
+    if (patient) return answer.copy;
     const patientMatches = matches.filter(entry => usesPatient(entry, patientTodos));
     if (!patientMatches.length) return answer.copy;
     const names = patientMatches.map(entry => entry.name).join('、');
     const hasOtherEntries = matches.length !== patientMatches.length;
-    if (!patient) {
-      const firstStep = selected ? `请在列表中确认${selected.name}` : '请先选择患者';
-      return `${firstStep}，再打开${names}。` + (hasOtherEntries ? '其他功能可直接打开。' : '');
-    }
-    if (matches.length === 1 && matches[0].patientAnswer) return matches[0].patientAnswer(patient.name);
-    return `为您找到${patient.name}的${names}入口。` + (hasOtherEntries ? '其他功能也可从下方打开。' : '');
+    return `请先选择患者，再打开${names}。` + (hasOtherEntries ? '其他功能可直接打开。' : '');
   }
 
   function renderTurn({text, sentAt, repliedAt, answer: savedAnswer}, context) {
     const answer = Array.isArray(savedAnswer?.features) ? savedAnswer : answerQuestion(text, context);
-    const matches = answer.features.map(id => available.find(entry => entry.id === id)).filter(Boolean);
-    const selected = patient || roster.find(row => row.id === answer.patientId) || null;
-    const patientTodos = !!selected || answer.patientTodos === true;
+    const named = roster.filter(row => text.includes(row.name));
+    const conflicting = patient && named.some(row => row.id !== patient.id);
+    const preferred = named.length === 1 ? named[0] : null;
+    const matches = conflicting ? [] : answer.features.map(id => available.find(entry => entry.id === id)).filter(Boolean);
+    const patientTodos = !!preferred || answer.patientTodos === true;
     const turn = el('div','turn');
     const reply = el('article','answer');
     reply.setAttribute('aria-label', 'AI 助手回复');
     const mark = el('span', 'answer-mark', '✦');
     mark.setAttribute('aria-hidden', 'true');
     const body = el('div', 'answer-body');
-    body.append(el('p', 'answer-copy', replyCopy(answer, matches, selected, patientTodos)));
+    body.append(el('p', 'answer-copy', conflicting ? patientEntryGuidance : replyCopy(answer, matches, patientTodos)));
     reply.append(mark, body);
     const actions = el('div', 'answer-actions');
-    for (const entry of matches) actions.append(action(entry,true,selected,patientTodos));
-    if (answer.overview) body.append(featureOverview(answer.overview));
-    if (answer.showDirectory) {
+    for (const entry of matches) actions.append(action(entry,true,preferred,patientTodos));
+    if (!conflicting && answer.overview) body.append(featureOverview());
+    if (!conflicting && answer.showDirectory) {
       const jump = el('a','jump','查看全部功能');
       jump.href = pageLink.href;
       jump.onclick = event => {
@@ -496,7 +525,6 @@
     }
     if (actions.childElementCount) body.append(actions);
     context.matches = matches;
-    context.selected = selected;
     context.patientTodos = patientTodos;
     appendMessage(turn, el('p','question',text), sentAt, context);
     appendMessage(turn, reply, repliedAt, context);
@@ -518,9 +546,9 @@
 
   function refreshDay() {
     const day = dayOf(Date.now());
-    if (activeDay === day) return;
+    const previousCount = sessions[day]?.length;
     try { sessions = readSessions(); } catch {}
-    showToday(day);
+    if (activeDay !== day || sessions[day]?.length !== previousCount) showToday(day);
   }
 
   function previousDay() {
@@ -626,8 +654,7 @@
     const sentAt = Date.now();
     const day = dayOf(sentAt);
     historyIntentUntil = 0;
-    try { sessions = readSessions(); } catch {}
-    if (activeDay !== day) showToday(day);
+    refreshDay();
     const record = {text, sentAt, repliedAt: sentAt, answer:answerQuestion(text, currentTurn)};
     const turn = renderTurn(record, currentTurn);
     welcome.classList.add('in-history');
