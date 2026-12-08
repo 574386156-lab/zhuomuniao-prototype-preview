@@ -19,6 +19,34 @@
 }
 .moment-toolbar-actions, .moment-filter-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .moment-list-toolbar .ops-button { min-width: auto; min-height: 34px; padding: 0 13px; }
+.moments-list-head {
+  margin: -16px -20px 0;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--moments-border);
+  background: #fff;
+}
+.moments-list-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 72px;
+}
+.moments-list-head .moment-list-filters { padding: 0 0 16px; }
+.moment-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0 12px;
+}
+.moment-status-row .ops-message-statuses { margin: 0 !important; padding: 0 !important; }
+.moment-status-row .ops-button { min-width: auto; min-height: 34px; padding: 0 13px; }
+.moment-status-row + .moment-removal { margin: 0 0 12px; }
+.moment-status-row ~ .moments-error { margin: 0 0 12px; }
+.moment-status-tabs button { border-radius: 6px; background: #fff; cursor: pointer; }
+.moment-status-tabs button:focus-visible { outline: 2px solid #2f6fed; outline-offset: 1px; }
 .moment-list-toolbar .ops-button:disabled, .moment-pagination button:disabled {
   background: var(--surface-raised, #f6f8fa);
   border-color: var(--moments-border);
@@ -265,4 +293,8 @@
   .moment-list-filters > .ui-select, #ops-shell .moment-list-filters input[type="search"] { flex: 1 1 124px; }
   .moment-removal { flex-wrap: wrap; margin: 0 12px 12px; }
   .moment-removal > div { flex-basis: 100%; }
+}
+@media (max-width: 900px) {
+  .moments-list-head-row { flex-wrap: wrap; gap: 12px; min-height: 0; padding-block: 12px; }
+  .moment-status-tabs button { min-width: 92px; }
 }

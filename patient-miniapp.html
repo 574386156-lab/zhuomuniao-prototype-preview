@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>卓睦鸟患管助手</title>
+  <link rel="stylesheet" href="./patient-miniapp-theme.css">
+  <link rel="stylesheet" href="./patient-miniapp.css">
+  <link rel="stylesheet" href="./patient-miniapp-care.css">
+  <link rel="stylesheet" href="./patient-miniapp-health.css">
+  <script defer src="./shared/medication.js"></script>
+  <script defer src="./patient-miniapp-care.js"></script>
+  <script defer src="./patient-miniapp-health.js"></script>
+  <script defer src="./shared/mobile-swipe-back.js?v=9014937dadd7"></script>
+  <script defer src="./patient-miniapp.js"></script>
+</head>
+<body>
+  <div id="miniapp" class="mini-app">
+    <header class="mini-bar" id="mini-bar"></header>
+    <main id="mini-screen" tabindex="-1"></main>
+    <nav class="mini-tabs" id="mini-tabs" aria-label="小程序导航"></nav>
+  </div>
+  <dialog id="mini-dialog" class="mini-dialog" aria-labelledby="mini-dialog-title"></dialog>
+  <div id="mini-toast" class="mini-toast" role="status" aria-live="polite"></div>
+</body>
+</html>

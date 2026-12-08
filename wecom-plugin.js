@@ -616,6 +616,7 @@
     renderPatientArchive();
   }
   var hubFeatures={
+    medication:{title:'智能推药',page:'medication',file:'medication-doctor.html',allowWithoutPatient:true},
     profile:{title:'患者档案',page:'patient-profile'},
     summary:{title:'AI小结',page:'ai-summary',file:'ai-summary.html'},
     handoff:{title:'患者交接',page:'patient-handoffs'},

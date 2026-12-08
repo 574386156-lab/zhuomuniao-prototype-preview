@@ -23,7 +23,6 @@
       .ops-hub-patient-info .ops-user-detail-section { padding: 16px; border: 1px solid #d8e5f1; border-radius: 8px; background: #fff; }
       html.ops-aggregate-chat-standalone #root > .sidebar,
       html.ops-aggregate-chat-standalone #root > .workspace,
-      html.ops-aggregate-chat-standalone body > .prototype-index-fab,
       html.ops-aggregate-chat-standalone #ops-shell > .ops-sidebar,
       html.ops-aggregate-chat-standalone #ops-shell .ops-workspace > .ops-tabs,
       html.ops-aggregate-chat-standalone #ops-shell .ops-chat-page > .ops-page-toolbar {
@@ -38,6 +37,9 @@
       }
       html.ops-aggregate-chat-standalone #ops-shell .ops-chat-page {
         grid-template-rows: minmax(0, 1fr);
+      }
+      html.ops-aggregate-chat-standalone body:has(#ops-shell .ops-chat-layout.is-workbench-collapsed) > .prototype-index-fab {
+        bottom: 144px !important;
       }
       body.ops-route-active:has(#ops-shell .ops-message-create-stack) > .prototype-index-fab {
         bottom: 92px !important;
@@ -1341,6 +1343,9 @@
         .ops-chat-heading > .ops-inline-actions { width: 100%; justify-content: flex-end; }
       }
       @media (max-width: 720px) {
+        html.ops-aggregate-chat-standalone body:has(#ops-shell .ops-chat-layout) > .prototype-index-fab {
+          bottom: 144px !important;
+        }
         .ops-page-toolbar { align-items: flex-start; flex-direction: column; min-height: auto; padding-block: 12px; }
         .ops-page-actions { width: 100%; justify-content: flex-end; }
         .ops-filter-panel { grid-template-columns: 1fr; }

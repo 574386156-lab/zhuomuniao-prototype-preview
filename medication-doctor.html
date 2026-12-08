@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>智能推药 · 医生工作台</title>
+  <link rel="stylesheet" href="medication-doctor.css">
+  <script defer src="shared/doctor-hub-return.js?v=22f85d29f96b"></script>
+  <script defer src="shared/medication.js"></script>
+  <script defer src="medication-doctor.js"></script>
+</head>
+<body>
+  <main class="workspace">
+    <header><a id="back" href="doctor-hub.html">‹ 医生工作台</a><span id="patient"></span></header>
+    <nav aria-label="用药工作区"><button id="match-tab" aria-pressed="true" type="button">智能推药</button><button id="kb-tab" aria-pressed="false" type="button">药品知识库</button></nav>
+    <section id="match-panel">
+      <form class="surface" id="search"><h1><label for="symptom">患者症状</label></h1>
+        <textarea id="symptom" rows="3" required placeholder="例如：患者这两天鼻子痒，早上连续打喷嚏"></textarea>
+        <div class="actions"><button class="primary">匹配药品</button></div>
+      </form>
+      <div id="matches" aria-live="polite"></div>
+    </section>
+    <section id="kb-panel" hidden>
+      <div class="section-head"><h1>药品资料</h1><button type="button" class="primary" id="new-drug">＋ 新增药品</button></div>
+      <div id="drugs"></div>
+    </section>
+    <p id="notice" role="status"></p>
+  </main>
+  <dialog id="order" aria-labelledby="order-title"><form id="order-form">
+    <div class="section-head"><h2 id="order-title">模拟购药</h2><button type="button" class="close" aria-label="关闭" data-close>×</button></div>
+    <div class="form-body"><h3 id="order-drug"></h3><p id="order-patient" class="muted"></p>
+      <label for="quantity" id="quantity-label">购药总量</label><input id="quantity" type="number" min="0" step="any" required>
+      <label class="check"><input type="checkbox" id="use-rx">设置处方用法</label>
+      <fieldset id="rx-values" hidden disabled>
+        <label for="rx-dose" id="rx-label">每次用量</label><input type="number" id="rx-dose" step="any" min="0" required>
+        <label for="rx-times">每日用药时间</label><input id="rx-times" required placeholder="08:00、20:00">
+      </fieldset>
+      <p class="error" role="alert"></p>
+    </div>
+    <div class="actions dialog-foot"><button type="button" data-close>取消</button><button class="primary">确认模拟购药</button></div>
+  </form></dialog>
+  <dialog id="editor" aria-labelledby="editor-title"><form id="drug-form">
+    <div class="section-head"><h2 id="editor-title">新增药品</h2><button type="button" class="close" aria-label="关闭" data-close>×</button></div>
+    <div class="form-body">
+      <div class="split"><div><label for="drug-name">药品名称</label><input id="drug-name" required></div><div><label for="unit">计量单位</label><input id="unit" placeholder="如：片" required></div></div>
+      <label for="keywords">匹配症状词</label><input id="keywords" placeholder="用顿号分隔多个词">
+      <label for="instructions">药品说明书</label><textarea id="instructions" rows="3" required></textarea>
+      <div class="split"><div><label for="dose">示例每次用量</label><input id="dose" type="number" step="any" min="0" required></div><div><label for="times">示例用药时间</label><input id="times" placeholder="08:00、20:00" required></div></div>
+      <div class="section-head faq-head"><h3>高频问答</h3><button type="button" id="add-faq">＋ 添加问答</button></div><div id="faqs"></div>
+      <p class="error" role="alert"></p>
+    </div>
+    <div class="actions dialog-foot"><button type="button" data-close>取消</button><button class="primary">保存药品</button></div>
+  </form></dialog>
+</body></html>

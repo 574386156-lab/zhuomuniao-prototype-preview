@@ -276,10 +276,13 @@
     const reportCardBrand = "./page-assets/images/a3aa155d640cc04dd0524d84894ac7626d8e176527b4e89c3184c68519925604.jpg";
     const chatAssets = {"avatar": "./page-assets/images/179cf5f46383dfa5f539e5bdbf4383026174f7e7bfb95d6bfd3af8f73040db0c.png", "composer": "./page-assets/images/c4ebfe320fae57f43219bd3c952c89d938714d558196dac7c968a70ae9c9e028.png", "more": "./page-assets/images/c27349e8d565d57264cbe822a60f84c17cab4ddd07746fade8a82172d2bbf5ef.png"};
     let parseOutcome = "full";
-    let activeScenario = "normal";
+    const initialScenario = new URLSearchParams(location.search).get('scene');
+    let activeScenario = ['my', 'imported'].includes(initialScenario) ? initialScenario : 'normal';
     const retainedFileUrls = new Set();
     const newDraft = () => ({ id: `event-${++uid}`, materials: [], values: {}, dirty: /* @__PURE__ */ new Set(), interpreting: false, interpretation: "", interpretationError: false, summaryStale: false, chat: {messages: [], input: "", responding: false}, activeChatCard: null, view: "chat", imported: false, fetchError: false, parsing: false, parseFailed: false, parsed: false, saving: false, saveError: false, submittedAt: null, submissionRecord: null, showErrors: false });
     let draft = newDraft();
+    if (window.patientMiniappUpload) draft.view = 'upload';
+    draft.imported = activeScenario === 'imported';
     const settings = { uploadFailure: false, saveFailure: false, interpretationFailure: false };
     var medicalUploadMaxFiles = 10;
     var medicalUploadHint = '同一份病历材料最多上传 10 个文件，JPG、PNG 最大 20M，PDF、WORD 最大 5M';
@@ -407,7 +410,7 @@
         return `<article class="assistant-message"><img class="assistant-message-avatar" src="${chatAssets.avatar}" alt="患管项目助手"><div class="pr-chat-bubble pr-chat-assistant-text">${esc(message.text)}</div></article>`;
       }).join('');
       const replying=draft.chat.responding?`<article class="assistant-message"><img class="assistant-message-avatar" src="${chatAssets.avatar}" alt="患管项目助手"><div class="pr-chat-bubble pr-chat-assistant-text pr-chat-replying" role="status">正在为您整理…</div></article>`:'';
-      return `<header class="chat-header pr-chat-header"><button class="chat-back-button" type="button" data-action="chat-back" aria-label="返回聊天列表">${icon('chevron-left')}<span aria-hidden="true">6</span></button><div class="chat-header-copy"><strong>患管项目助手</strong><span>卓睦鸟</span></div><button class="chat-more-button" type="button" data-action="chat-more" aria-label="更多聊天操作"><img src="${chatAssets.more}" alt="" aria-hidden="true"></button></header><main class="pr-chat-scroll pr-import-chat" aria-label="报告解读聊天"><div class="pr-import-messages" role="log" aria-live="polite" aria-relevant="additions">${messages}${replying}</div></main><footer class="pr-live-composer" data-has-text="${!!draft.chat.input.trim()}" style="--pr-composer-image:url('${chatAssets.composer}')"><span class="pr-compose-icon pr-compose-voice" role="img" aria-label="语音图标"></span><div class="pr-live-input"><textarea id="pr-chat-message" rows="1" aria-label="聊天消息" placeholder="输入消息">${esc(draft.chat.input)}</textarea><span class="pr-compose-microphone" role="img" aria-label="语音输入图标"></span></div><span class="pr-compose-icon pr-compose-emoji" role="img" aria-label="表情图标"></span><button type="button" class="pr-chat-attach pr-compose-icon" data-action="attach-chat-report" aria-label="上传病历报告" title="上传病历报告" ${busy()?'disabled':''}></button><button type="button" class="pr-chat-send" data-action="send-chat" ${!draft.chat.input.trim()||busy()?'disabled':''}>发送</button><input id="pr-chat-file-input" type="file" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx" multiple hidden></footer>`;
+      return `<header class="chat-header pr-chat-header"><button class="chat-back-button" type="button" data-action="chat-back" aria-label="返回聊天列表">${icon('chevron-left')}<span aria-hidden="true">6</span></button><div class="chat-header-copy"><strong>患管项目助手</strong><span>卓睦鸟</span></div><button class="chat-more-button" type="button" data-action="chat-more" aria-label="更多聊天操作"><img src="${chatAssets.more}" alt="" aria-hidden="true"></button></header><main class="pr-chat-scroll pr-import-chat" aria-label="报告解读聊天"><div class="pr-import-messages" role="log" aria-live="polite" aria-relevant="additions">${messages}${replying}</div></main><footer class="pr-live-composer" data-has-text="${!!draft.chat.input.trim()}" style="--pr-composer-image:url('${esc(new URL(chatAssets.composer, document.baseURI).href.replace(/'/g, '%27'))}')"><span class="pr-compose-icon pr-compose-voice" role="img" aria-label="语音图标"></span><div class="pr-live-input"><textarea id="pr-chat-message" rows="1" aria-label="聊天消息" placeholder="输入消息">${esc(draft.chat.input)}</textarea><span class="pr-compose-microphone" role="img" aria-label="语音输入图标"></span></div><span class="pr-compose-icon pr-compose-emoji" role="img" aria-label="表情图标"></span><button type="button" class="pr-chat-attach pr-compose-icon" data-action="attach-chat-report" aria-label="上传病历报告" title="上传病历报告" ${busy()?'disabled':''}></button><button type="button" class="pr-chat-send" data-action="send-chat" ${!draft.chat.input.trim()||busy()?'disabled':''}>发送</button><input id="pr-chat-file-input" type="file" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx" multiple hidden></footer>`;
     }
     function scrollChatToBottom() {
       if(draft.view!=='chat'||(activeScenario!=='imported'&&!draft.chat.messages.some(message=>message.kind==='summary-card'))) return;
@@ -509,6 +512,11 @@
       return head('核对病历')+`<main class="pr-scroll"><section class="pr-card pr-summary-card"><h2>本次病历材料</h2><p class="pr-meta">共 ${ready().length} 份文件</p><div class="pr-summary-materials">${ready().slice(0,2).map(m=>`<button class="pr-mini-thumb" type="button" data-action="preview" data-id="${m.id}" aria-label="查看${esc(m.name)}">${materialThumb(m)}</button>`).join('')}<div class="pr-summary-actions"><button class="pr-text-button" type="button" data-action="supplement" ${busy()?'disabled':''}>补充材料</button></div></div></section>${status}<div class="pr-banner" id="pr-validation-summary" role="status">${icon('info')}<button type="button" class="pr-text-button" data-action="locate-error" id="pr-summary-copy" style="padding:0;color:inherit;text-align:left">${summaryCopy()}</button></div>${draft.saveError?banner('提交未成功，填写内容已保留，请重试',true):''}${formMarkup()}${interpretation}</main><footer class="pr-foot"><button class="pr-primary" type="button" data-action="submit" ${busy()?'disabled':''}>${draft.saving?icon('loader-circle','pr-spin'):''}${draft.saving?'正在提交，请稍候':'提交病历'}</button></footer>`;
     }
     function successView() {
+      if (window.patientMiniappUpload) {
+        const status = draft.submissionRecord?.summaryStatus;
+        const description = status === 'completed' ? '已归档到当前服务。' : status === 'failed' ? '处理失败，请检查材料后重试。' : '正在处理病历材料。';
+        return head('提交结果') + `<main class="pr-scroll pr-success">${icon('circle-check')}<h2>病历已提交</h2><p>${description}</p><div class="pr-success-actions"><button class="pr-secondary" type="button" data-action="return-result">返回病历</button></div></main><footer></footer>`;
+      }
       const status=draft.submissionRecord?.summaryStatus||'processing';
       const copy=status==='completed'?'病历总结已完成并归档。您可以前往「我的病历」查看结果，或按需编辑就诊信息。':status==='failed'?'报告原件已保存，本次总结未完成。您可以前往「我的病历」重新总结，或补充就诊信息。':'病历总结完成后，我们会为您推送结果链接，您也可以前往「我的病历」查看结果。';
       return head('提交结果')+`<main class="pr-scroll pr-success">${icon('circle-check')}<h2>病历已提交</h2><p>${copy}</p><section class="pr-card pr-success-details"><dl><div><dt>处理状态</dt><dd>${status==='completed'?'已完成':status==='failed'?'总结失败':'总结中'}</dd></div><div><dt>报告材料</dt><dd>${ready().length} 份文件</dd></div><div><dt>提交时间</dt><dd>${esc(draft.submittedAt)}</dd></div></dl></section><div class="pr-success-actions"><button class="pr-secondary" type="button" data-action="return-result">返回聊天</button></div></main><footer></footer>`;
@@ -620,7 +628,8 @@
         draft.saving=false;
         if(fail){draft.saveError=true;render();return;}
         draft.submittedAt=new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'});
-        const files=ready().map(file=>({id:file.id,name:file.name,format:file.format,src:file.src,demo:file.demo,size:file.size}));files.forEach(file=>retainedFileUrls.add(file.src));
+        const files=ready().map(file=>({id:file.id,name:file.name,format:file.format,src:file.src,demo:file.demo,size:file.size,
+          ...(window.patientMiniappUpload && file.original ? {original:file.original} : {})}));files.forEach(file=>retainedFileUrls.add(file.src));
         const card=activeScenario==='imported'?draft.chat.messages.find(message=>message.id===draft.activeChatCard):null;
         const fileIds=new Set(files.map(file=>file.id));
         const readings=(card?.readings||[]).filter(reading=>reading.fileIds.length&&reading.fileIds.every(id=>fileIds.has(id))).map(reading=>({...reading,fileIds:[...reading.fileIds]}));
@@ -685,7 +694,8 @@
       const selection=selectMedicalUploadFiles(files,draft.materials);
       let failedOne = settings.uploadFailure;
       selection.accepted.forEach((file) => {
-        const m = { id: `m${++uid}`, name: file.name, format: /\.(jpe?g|png)$/i.test(file.name) ? "image" : /\.pdf$/i.test(file.name) ? "pdf" : "word", src: URL.createObjectURL(file), size:file.size, status: "uploading", demo: false };
+        const m = { id: `m${++uid}`, name: file.name, format: /\.(jpe?g|png)$/i.test(file.name) ? "image" : /\.pdf$/i.test(file.name) ? "pdf" : "word", src: URL.createObjectURL(file), size:file.size, status: "uploading", demo: false,
+          ...(window.patientMiniappUpload ? {original:file} : {}) };
         draft.materials.push(m);
         const fail = failedOne;
         failedOne = false;
@@ -780,6 +790,7 @@
         } else if (action === 'chat-back' || action === 'chat-more') {
           announce('请点击消息中的链接继续演示。');
         } else if (action === "back") {
+          if (window.patientMiniappUpload && draft.view !== 'review') { window.patientMiniappUpload.back(); return; }
           if(draft.view==='success'||(draft.view==='upload'&&activeScenario==='imported')){storeChatCardState();draft.view='chat';render();return;}
           if (draft.view==='upload' && activeScenario==='normal' && !draft.parsed) {
             draft.view='chat';render();
@@ -822,7 +833,8 @@
           window.openPatientEventTimeline(app.querySelector('#patient-my-scene'));
         }
         else if (action === "return-result") {
-          returnToChatWithSummary();
+          if (window.patientMiniappUpload) window.patientMiniappUpload.back();
+          else returnToChatWithSummary();
         }
       });
       modal.addEventListener("click", (event) => {

@@ -7,21 +7,21 @@
       "beforeBytes": 9017412,
       "afterBytes": 7273,
       "originalSha256": "ecf98b37c3ae30075b3c2de542e53bc82d7e5c61d343cbec7c1bc59044722c59",
-      "sha256": "17ca04414966d72e721f0bb05eab2cc6d93102acca2ea771e34cad2d3a53a1f4"
+      "sha256": "216ff492c9fcfc20aa32b861204504cb2bdb62f0c989782f5a268c733abcf0b9"
     },
     {
       "path": "卓睦鸟患管助手-患者端-交互原型.html",
       "beforeBytes": 13586035,
       "afterBytes": 70506,
       "originalSha256": "11399ecc5f4b6be8f368815549a53900a37ac7ca75925208e170a77850c97535",
-      "sha256": "72dc10c624c925869da111c5666781ca4c5a845a6ea8e0b75acaf81e66c2a9cd"
+      "sha256": "3b5dfa8f011ac8513a22f0b80cf06c7a092041233168d36bf04d4204b3ef8d15"
     },
     {
       "path": "patient-profile.html",
       "beforeBytes": 13598949,
-      "afterBytes": 73850,
+      "afterBytes": 73958,
       "originalSha256": "70360461496e897bcc7854173c97d0c25b0fb241bc3154e92b1a846b45ba5c60",
-      "sha256": "9ae19215c65071555015b7beb9b7c47581aeb3935cb908e8a09b652971c8e05b"
+      "sha256": "bd7e32215a2bc00ec488a0e21faa546bad060bb6304bd56a58663674adc9daa0"
     },
     {
       "path": "卓睦鸟患管后台-交互原型.html",
@@ -507,8 +507,8 @@
       "kind": "style",
       "attributes": " id=\"ops-v3-styles\"",
       "path": "page-assets/styles/ops-v3-styles.css",
-      "sha256": "1398fa5d5510d11cf6b4a0e7e8c6973bf65cb581bd404db356074db3ed65ff9d",
-      "bytes": 131941,
+      "sha256": "860bff764bfe5e140c6773bd83329273c3aedd84d7617d36f544ef09169b1115",
+      "bytes": 132192,
       "originalSha256": "d5c6e56e5471b3a407053d3646f442b951feb4c5e0249f3c9cf4e37539bf8ee2"
     },
     {
@@ -607,8 +607,8 @@
       "kind": "script",
       "attributes": " id=\"ai-profile-page-script\"",
       "path": "page-assets/scripts/ai-profile-page-script.js",
-      "sha256": "db1525cc226c86795f74f088806fb4a2bbd738c76d059a32d15e796ae69d3a47",
-      "bytes": 124983,
+      "sha256": "d4d5ded2f549cafa2a0b7fac5fa13500a99fef70f7bac04c28184650d2c02282",
+      "bytes": 125914,
       "originalSha256": "8ffe1f46394758a81e21abe14991a2a96c5354fa5876933673c829aa1defd1ec"
     },
     {
@@ -627,8 +627,8 @@
       "kind": "script",
       "attributes": " id=\"patient-upload-script\"",
       "path": "page-assets/scripts/patient-upload-script.js",
-      "sha256": "db29823126531d29d2b699c8e50db0494accc30290a8b8ab324dd7aaa73cf14d",
-      "bytes": 67184,
+      "sha256": "40f95183ff173798ad3d0ca532e7f4c1b31136e5554eaf817f8b2bd8f086c2ce",
+      "bytes": 68455,
       "originalSha256": "cadb6d0880dd4aa1aaf103ad05edd080b8d09a998495e35cce84766c390fd7d0"
     },
     {
@@ -697,8 +697,8 @@
       "kind": "script",
       "attributes": " id=\"patient-upload-script\"",
       "path": "page-assets/scripts/patient-upload-script.js",
-      "sha256": "db29823126531d29d2b699c8e50db0494accc30290a8b8ab324dd7aaa73cf14d",
-      "bytes": 67184,
+      "sha256": "40f95183ff173798ad3d0ca532e7f4c1b31136e5554eaf817f8b2bd8f086c2ce",
+      "bytes": 68455,
       "originalSha256": "cadb6d0880dd4aa1aaf103ad05edd080b8d09a998495e35cce84766c390fd7d0"
     },
     {
@@ -724,10 +724,10 @@
   ],
   "totals": {
     "originalHtmlBytes": 36739955,
-    "htmlBytes": 159522,
+    "htmlBytes": 159630,
     "sharedAssetBytes": 12772695,
-    "externalCodeBytes": 2542023,
-    "totalBytes": 15474240,
+    "externalCodeBytes": 2544476,
+    "totalBytes": 15476801,
     "uniqueAssets": 44,
     "assetOccurrences": 101
   }

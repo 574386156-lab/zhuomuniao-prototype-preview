@@ -476,6 +476,35 @@ body.embedded[data-page="assistant"] #hub { padding-top: 0; }
 .answer-overview ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
 .answer-overview li { color: #465a74; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
 .answer-overview strong { color: #253b59; font-weight: 600; }
+.answer-guide { display: grid; gap: 9px; margin-top: 11px; }
+.answer-guide-item {
+  display: grid;
+  gap: 8px;
+  padding: 10px 11px;
+  border: 1px solid #e7eefb;
+  border-radius: 15px;
+  background: #f8faff;
+}
+.answer-guide-copy {
+  margin: 0;
+  color: #364b68;
+  font-size: 13.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.answer-guide-copy strong { color: #1f3758; font-weight: 650; }
+.answer-guide-item .result-link { background: #eef4ff; border-color: #dce8ff; }
+.answer-tip {
+  margin: 10px 0 0;
+  padding: 9px 11px;
+  border: 1px solid #e4edfc;
+  border-radius: 13px;
+  background: #f3f7ff;
+  color: #3a5274;
+  font-size: 13.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
 .answer-actions { display: grid; gap: 7px; margin-top: 10px; }
 .result-link, .jump {
   display: flex;

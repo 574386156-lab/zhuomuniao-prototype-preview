@@ -1419,7 +1419,7 @@
   selectVersion(activeId);
 })();
     </script>
-<script id="patient-upload-script" src="./page-assets/scripts/patient-upload-script.js?v=db2982312653"></script>
+<script id="patient-upload-script" src="./page-assets/scripts/patient-upload-script.js?v=40f95183ff17"></script>
 
 
 <style id="embedded-patient-record-styles">
@@ -1563,7 +1563,6 @@
     return;
   }
 
-  let sceneRequested = false;
   const showV17 = () => {
     const root = document.getElementById('root');
     const upload = document.getElementById('patient-upload-version');
@@ -1572,8 +1571,8 @@
     document.body.dataset.activePrototypeVersion = 'v1.7';
     document.querySelector('.prototype-version-switcher')?.setAttribute('hidden', '');
     document.getElementById('patient-v17-scenarios')?.setAttribute('hidden', '');
-    if (!sceneRequested) {
-      sceneRequested = true;
+    // The React scene listener can mount after this standalone page starts.
+    if (root?.querySelector('[data-testid="mobile-app-viewport"]') && !root.querySelector('.assistant-chat-page')) {
       window.dispatchEvent(new CustomEvent('patient-v17-scene-change', { detail: { scene: 'my' } }));
     }
   };

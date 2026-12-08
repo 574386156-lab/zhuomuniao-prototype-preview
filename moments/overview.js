@@ -88,7 +88,8 @@
       '</td><td>' + escape(task.creator || '—') + '</td><td class="moment-numeric">' + count('likes') + '</td><td class="moment-numeric">' + count('comments') +
       '</td><td class="moment-numeric">' + (audienceCount ?? '—') + '</td><td><span class="moment-overview-audience" title="' +
       audience + '">' + audience + '</span></td><td class="moment-row-actions">' + button('详情', 'detail', 'text', id) +
-      (status === 'scheduled' ? button('编辑', 'edit', 'text', id) : '') + button('复制', 'copy', 'text', id) + '</td></tr>';
+      (status === 'scheduled' ? button('编辑', 'edit', 'text', id) : '') + button('复制', 'copy', 'text', id) +
+      (selectable ? button('删除', 'overview-row-remove', 'text', id) : '') + '</td></tr>';
   }
 
   function sortableHeading(label, key, view) {
@@ -112,19 +113,34 @@
     const confirm = view.confirming && selected ? '<div class="moment-removal" role="alert"><div><strong>删除选中的 ' + selected +
       ' 条任务记录？</strong><span>已发表的朋友圈将继续保留。</span></div>' + button('取消', 'overview-keep') +
       button('删除记录', 'overview-confirm-remove', 'ops-button-danger') + '</div>' : '';
-    return '<div class="moments-heading moment-overview-heading"><h1>朋友圈触达</h1></div>' +
-      '<section class="ops-card moment-list-toolbar"><header><h2>任务列表</h2><div class="moment-toolbar-actions">' +
+    const statusTabs = [['', '全部'], ['scheduled', '待下发'], ['processing', '发表中'], ['published', '已发表'],
+      ['partial', '部分已发表'], ['failed', '发表失败'], ['canceled', '已取消']];
+    const statusCount = value => value ? all.filter(task => H.status(task) === value).length : all.length;
+    const activeStatus = draft.status || '';
+    const iconButton = (name, label, action, pressed) =>
+      '<button class="ops-icon-button" type="button" aria-label="' + label + '" title="' + label +
+      '" data-moments-action="' + action + '"' + (pressed === undefined ? '' : ' aria-pressed="' + pressed + '"') +
+      '><i class="fa-solid ' + name + ' ops-icon" aria-hidden="true"></i></button>';
+    return '<div class="moments-list-head"><div class="moments-list-head-row"><nav class="ops-breadcrumb" aria-label="面包屑">' +
+      '<span><span>首页</span><b>/</b></span><span><span>运营管理</span><b>/</b></span><span><span>朋友圈触达</span></span></nav>' +
+      '<div class="ops-page-actions">' + iconButton('fa-magnifying-glass', '搜索', 'overview-focus-search') +
+      iconButton('fa-filter', '筛选', 'overview-toggle-filter', !!state.listFiltersOpen) +
+      iconButton('fa-gear', '列表设置', 'overview-settings') +
       button(selected ? '批量删除（' + selected + '）' : '批量删除', 'overview-remove', 'ops-button-danger-outline', selected ? '' : 'disabled') +
       button('导出', 'overview-export', '', all.length ? '' : 'disabled') +
-      button('新建任务', 'create', 'ops-button-primary') + '</div></header>' +
-      '<form class="moment-list-filters"><input type="search" name="overview-title" aria-label="任务名称或 ID" placeholder="任务名称或 ID" value="' +
+      button('新建任务', 'create', 'ops-button-primary') + '</div></div>' +
+      (state.listFiltersOpen ? '<form class="moment-list-filters"><input type="search" name="overview-title" aria-label="任务名称或 ID" placeholder="任务名称或 ID" value="' +
       escape(draft.title) + '"><select name="overview-status" aria-label="任务状态">' + selectOptions('请选择任务状态', states, draft.status, H, true) +
       '</select><select name="overview-creator" aria-label="创建者">' + selectOptions('全部创建者', creators, draft.creator, H) + '</select>' +
       '<div class="moment-date-range" aria-label="计划发送时间范围"><input type="date" name="overview-from" aria-label="计划发送开始日期" value="' + escape(draft.from) +
       '"><span>至</span><input type="date" name="overview-to" aria-label="计划发送结束日期" value="' + escape(draft.to) +
       '"></div><div class="moment-filter-buttons"><button class="ops-button ops-button-primary-outline" type="submit" data-moments-action="overview-search">搜索</button>' +
-      button('重置', 'overview-reset') + '</div></form>' + confirm +
-      '<p class="moments-error" data-moments-error role="alert" hidden></p></section>' +
+      button('重置', 'overview-reset') + '</div></form>' : '') + '</div>' +
+      '<div class="moment-status-row"><div class="ops-message-statuses moment-status-tabs" role="tablist" aria-label="任务状态">' +
+      statusTabs.map(([value, label]) => '<button type="button" role="tab" aria-selected="' + (activeStatus === value) +
+        '" class="' + (activeStatus === value ? 'is-active' : '') + '" data-moments-action="overview-status-tab" data-value="' +
+        value + '">' + label + '<span class="ops-count-badge">' + statusCount(value) + '</span></button>').join('') + '</div></div>' +
+      confirm + '<p class="moments-error" data-moments-error role="alert" hidden></p>' +
       '<section class="ops-card moment-list-panel"><div class="moments-table-scroll"><table class="ops-table moment-task-table" aria-label="朋友圈任务">' +
       '<thead><tr><th scope="col">' + checkbox('选择本页已结束的任务', 'overview-page-select', '',
         selectable.length > 0 && selectable.every(task => view.selection.has(task.id)), !selectable.length, H) +
@@ -258,7 +274,7 @@
     return '<div class="moments-heading moments-back-heading moment-overview-heading">' + button('‹ 返回列表', 'list', 'text') +
       '<h1>' + escape(task.title) + '</h1><div class="moments-heading-actions">' +
       (status === 'scheduled' ? button('编辑任务', 'edit', '', id) + button('取消定时', 'cancel-schedule') : '') +
-      button('复制任务', 'copy', '', id) + '</div></div>' +
+      '</div></div>' +
       '<div class="moment-detail-stack"><p class="moments-error moment-detail-alert" data-moments-error role="alert" hidden></p>' +
       '<section class="ops-card moment-detail-section moment-detail-overview" aria-label="任务概览"><dl class="moment-detail-metrics">' +
       detailField('任务状态', H.taskBadge(task)) + detailField('预计可见客户数', metrics.estimate) +
@@ -302,6 +318,24 @@
     if (!action.startsWith('overview-')) return false;
     const view = viewState(state);
     switch (action) {
+      case 'overview-toggle-filter':
+        state.listFiltersOpen = !state.listFiltersOpen;
+        break;
+      case 'overview-focus-search':
+        state.listFiltersOpen = true;
+        H.render();
+        root.requestAnimationFrame?.(() => state.host?.querySelector('input[name="overview-title"]')?.focus());
+        return true;
+      case 'overview-settings':
+        return true;
+      case 'overview-status-tab': {
+        const value = target.dataset.value || '';
+        view.draft.status = value;
+        view.filters = { ...view.draft };
+        view.selection.clear();
+        view.page = 1;
+        break;
+      }
       case 'overview-search':
         if (view.draft.from && view.draft.to && view.draft.from > view.draft.to) {
           H.setError('结束日期应晚于或等于开始日期。');
@@ -332,6 +366,12 @@
         break;
       case 'overview-remove':
         view.confirming = !!view.selection.size;
+        H.render('[data-moments-action="overview-keep"]');
+        return true;
+      case 'overview-row-remove':
+        view.selection.clear();
+        if (target.dataset.id) view.selection.add(target.dataset.id);
+        view.confirming = view.selection.size > 0;
         H.render('[data-moments-action="overview-keep"]');
         return true;
       case 'overview-confirm-remove':

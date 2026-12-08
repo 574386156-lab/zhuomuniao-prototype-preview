@@ -266,7 +266,7 @@
       return true;
     } });
   }
-  function action(entry, compact, preferred = null, patientTodos = false) {
+  function action(entry, compact, preferred = null, patientTodos = false, label = '') {
     const button = el('button', compact ? 'result-link' : 'feature');
     const needsPatient = !patient && usesPatient(entry, patientTodos);
     button.type = 'button';
@@ -275,7 +275,7 @@
     if (compact) {
       const mark = el('span', 'result-icon');
       mark.append(glyph);
-      button.append(mark, el('span', 'result-name', needsPatient ? '选择患者 · ' + entry.name : entry.name), icon('chevron'));
+      button.append(mark, el('span', 'result-name', label || (needsPatient ? '选择患者 · ' + entry.name : entry.name)), icon('chevron'));
     } else {
       const mark = el('span','ico');
       mark.append(glyph);
@@ -472,6 +472,15 @@
   function answerQuestion(text, context) {
     const followup = /^(怎么用|怎么操作|在哪里|在哪|怎么进入|打开它|如何使用)[？?。！!]*$/.test(text);
     let patientTodos = /(?:这位|当前|该|这个)患者|患者的(?:待办|随访)/.test(text);
+    const guide = kb.findGuide?.(text);
+    if (guide) {
+      const parsed = kb.parseStructuredAnswer?.(guide.output, available);
+      if (parsed) {
+        const features = parsed.items.filter(item => item.feature).map(item => item.feature);
+        return {copy:parsed.intro || '可以从以下入口查看：', guideItems:parsed.items, tip:parsed.tip, features, patientTodos};
+      }
+      return {copy:guide.output, features:[], patientTodos};
+    }
     let matches = kb.find(text,available);
     if (!matches.length && followup) {
       matches = context.matches;
@@ -479,12 +488,18 @@
     }
     if (matches.length) return matchedAnswer(matches, patientTodos);
     if (available.length && kb.asksForOverview(text)) {
+      const parsed = kb.parseStructuredAnswer?.(kb.overviewOutput(available), available);
+      if (parsed) {
+        const features = parsed.items.filter(item => item.feature).map(item => item.feature);
+        return {copy:parsed.intro, guideItems:parsed.items, tip:parsed.tip, features, patientTodos};
+      }
       return {copy:'目前可以使用这些功能。', features:[], overview:true, showDirectory:true};
     }
     return {copy:'还没找到对应的功能。你可以换个说法，或到功能目录查找。', features:[], showDirectory:true};
   }
 
   function replyCopy(answer, matches, patientTodos) {
+    if (Array.isArray(answer.guideItems) && answer.guideItems.length) return answer.copy;
     if (answer.features.length && !matches.length) return '当前入口暂不支持该功能。';
     if (patient) return answer.copy;
     const patientMatches = matches.filter(entry => usesPatient(entry, patientTodos));
@@ -495,7 +510,12 @@
   }
 
   function renderTurn({text, sentAt, repliedAt, answer: savedAnswer}, context) {
-    const answer = Array.isArray(savedAnswer?.features) ? savedAnswer : answerQuestion(text, context);
+    let answer = Array.isArray(savedAnswer?.features) ? savedAnswer : answerQuestion(text, context);
+    // Upgrade answers stored before guide answers existed, so历史记录里同一条问题也能看到新卡片
+    if (answer === savedAnswer && !Array.isArray(savedAnswer.guideItems)) {
+      const recomputed = answerQuestion(text, context);
+      if (Array.isArray(recomputed.guideItems) && recomputed.guideItems.length) answer = recomputed;
+    }
     const named = roster.filter(row => text.includes(row.name));
     const conflicting = patient && named.some(row => row.id !== patient.id);
     const preferred = named.length === 1 ? named[0] : null;
@@ -510,7 +530,22 @@
     body.append(el('p', 'answer-copy', conflicting ? patientEntryGuidance : replyCopy(answer, matches, patientTodos)));
     reply.append(mark, body);
     const actions = el('div', 'answer-actions');
-    for (const entry of matches) actions.append(action(entry,true,preferred,patientTodos));
+    if (!conflicting && Array.isArray(answer.guideItems) && answer.guideItems.length) {
+      const guideList = el('div', 'answer-guide');
+      for (const item of answer.guideItems) {
+        const entry = available.find(candidate => candidate.id === item.feature);
+        const card = el('section', 'answer-guide-item');
+        const copy = el('p', 'answer-guide-copy');
+        copy.append(el('strong', '', item.name || item.title || entry?.name || ''), '：' + item.description);
+        card.append(copy);
+        if (entry) card.append(action(entry, true, preferred, patientTodos, entry.name));
+        guideList.append(card);
+      }
+      if (guideList.childElementCount) body.append(guideList);
+    } else {
+      for (const entry of matches) actions.append(action(entry,true,preferred,patientTodos));
+    }
+    if (answer.tip) body.append(el('p', 'answer-tip', answer.tip));
     if (!conflicting && answer.overview) body.append(featureOverview());
     if (!conflicting && answer.showDirectory) {
       const jump = el('a','jump','查看全部功能');

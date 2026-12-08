@@ -270,7 +270,7 @@
   function render(focus) {
     if (!state?.host.isConnected) return;
     const task = state.tasks.find(item => item.id === state.selected);
-    state.host.innerHTML = '<nav class="moments-crumbs" aria-label="面包屑">运营管理 <span>/</span> 朋友圈触达</nav>' +
+    state.host.innerHTML =
       (state.readError ? '<section class="ops-card moments-card"><h1>朋友圈触达</h1><p role="alert">无法读取任务，请检查浏览器存储。</p></section>' :
         state.view === 'form' ? root.MomentsEditor.formPage(state, helpers) :
           state.view === 'detail' && task ? root.MomentsOverview.detailPage(task, state, helpers) :
@@ -525,7 +525,7 @@
     if (state?.host === host && state.tenantId === context.tenantId) return;
     if (!state || state.tenantId !== context.tenantId) {
       state = { key: storagePrefix + context.tenantId, tenantId: context.tenantId, tasks: [],
-        view: 'list', filter: 'all', query: '', selected: '', draft: null, interactionTab: '' };
+        view: 'list', filter: 'all', query: '', selected: '', draft: null, interactionTab: '', listFiltersOpen: false };
     }
     Object.assign(state, { host, doctors: context.doctors, audiencePatients: context.audiencePatients,
       audienceSegments: context.audienceSegments, listMaterials: context.listMaterials });

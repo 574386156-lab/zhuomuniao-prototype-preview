@@ -51,8 +51,93 @@
       terms: ['个人标签', '标签分类', '标签改名', '新增标签', '标签管理', '分类顺序', '标签']
     }
   ];
+  const overviewDescriptions = {
+    profile: '集中查看患者基础信息、病历时间轴、健康指标趋势、随访进度与用药方案',
+    summary: 'AI 依据健康档案与近期对话自动总结患者近况与沟通重点',
+    handoff: '查看交接时间轴、管理 AI 托管状态与当前接待人',
+    todos: '查看当前及历史待办任务',
+    'quick-replies': '查看推送个人/租户/平台话术，支持自建并分组管理',
+    'personal-tags': '管理个人标签，支持三级标签与新增标签'
+  };
+  // Same markdown shape as the assistant model output for "有哪些功能" questions.
+  function overviewOutput(available = entries) {
+    const lines = [`目前医生端共支持以下 ${available.length} 个核心功能模块：`, ''];
+    for (const entry of available) {
+      lines.push(`* ${entry.name}：${overviewDescriptions[entry.id] || entry.description} 📌【${entry.name}占位】`);
+    }
+    if (available.length === entries.length) {
+      lines.push('', '💡 使用建议：看患者详情用患者档案，想快速抓重点用 AI小结，日常沟通效率靠快捷回复与标签管理。');
+    }
+    return lines.join('\n');
+  }
+  const guides = [
+    {
+      id: 'quick-patient-overview',
+      questions: [
+        '怎么快速了解患者的情况',
+        '怎么快速了解患者信息',
+        '如何快速了解患者的情况',
+        '如何快速了解患者信息',
+        '接诊前怎么了解患者'
+      ],
+      patterns: [
+        /(?:怎么|如何|怎样)?(?:快速|全面)?了解患者(?:的)?(?:情况|信息|状态|全貌)/,
+        /接诊前.*(?:了解|查看|看)患者/
+      ],
+      // The assistant model answers in this markdown shape; the UI parses it into cards.
+      output: [
+        '系统为您提供了以下两种快速了解患者情况的方式：',
+        '',
+        '* AI小结：AI 依据患者健康档案与近期对话自动生成的近况摘要，包含标签、诊断、当前关注进度及依从性等画像信息 📌【AI小结占位】',
+        '* 患者档案：集中呈现患者基础信息、病历时间轴、各项健康指标趋势、随访进度与用药方案 📌【患者档案占位】',
+        '',
+        '💡 使用建议：想快速掌握患者近况和沟通重点，优先看 AI小结；需要核对具体病历与指标细节时，再看患者档案。'
+      ].join('\n')
+    }
+  ];
   function normalize(text) {
     return text.toLowerCase().replace(/[\s\p{P}]+/gu, '');
+  }
+  function findGuide(text) {
+    const query = normalize(text);
+    if (!query) return null;
+    for (const guide of guides) {
+      const matchedQuestion = guide.questions.some(question => {
+        const q = normalize(question);
+        return query.includes(q) || (query.length >= 6 && q.includes(query));
+      });
+      const matchedPattern = guide.patterns.some(pattern => pattern.test(query));
+      if (matchedQuestion || matchedPattern) return guide;
+    }
+    return null;
+  }
+  // Parse "名称：描述" bullets + trailing 💡 tip from the model's markdown answer.
+  // The 📌【…占位】 markers are dropped; each name is resolved to a directory entry for its action.
+  function parseStructuredAnswer(text, available = entries) {
+    const lines = String(text || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    const intro = [];
+    const items = [];
+    let tip = '';
+    for (const line of lines) {
+      if (line.startsWith('💡') || line.startsWith('使用建议')) {
+        tip = tip ? tip + '\n' + line : line;
+        continue;
+      }
+      const bullet = /^[*•·-]\s*(.+)$/.exec(line);
+      if (!bullet) {
+        if (!items.length) intro.push(line);
+        continue;
+      }
+      const pair = /^(?:\*\*)?([^*：:]{1,30}?)(?:\*\*)?\s*[：:]\s*(.+)$/.exec(bullet[1]);
+      if (!pair) continue;
+      const name = pair[1].replace(/\*+/g, '').trim();
+      const description = pair[2].replace(/📌\s*【[^】]*】/g, '').replace(/\s+/g, ' ').trim();
+      if (!name || !description) continue;
+      const entry = find(name, available)[0];
+      items.push({name, description, feature: entry ? entry.id : ''});
+    }
+    if (!items.length) return null;
+    return {intro: intro.join('\n'), items, tip};
   }
   function asksForOverview(text) {
     const query = normalize(text);
@@ -77,5 +162,5 @@
     }).filter(hit => hit.score > 0).sort((a, b) => b.score - a.score);
     return scored.slice(0, 3).map(hit => hit.entry);
   }
-  window.DoctorFunctionKnowledge = {entries, find, asksForOverview};
+  window.DoctorFunctionKnowledge = {entries, find, findGuide, parseStructuredAnswer, overviewOutput, asksForOverview};
 })();

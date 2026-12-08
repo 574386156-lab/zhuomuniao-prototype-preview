@@ -870,10 +870,23 @@
           const avatar = main.querySelector('.ai-profile-avatar');
           avatar.style.backgroundImage = `url("${profileAssets.avatar}")`;
 
+          const params = new URLSearchParams(location.search);
+          const patientId = params.get('pid')?.trim() || 'patient-demo-1';
+          const patientName = params.get('patient')?.trim() || (patientId === 'patient-demo-1' ? '王德华' : '');
+          main.querySelector('.ai-profile-name').textContent = patientName || '当前患者';
+          if (patientId !== 'patient-demo-1') main.querySelector('.ai-profile-phone').textContent = '';
           const menu = document.createElement('nav');
           menu.className = 'ai-profile-menu';
           menu.setAttribute('aria-label', '个人中心菜单');
-          menu.append(createMenuRow(profileAssets.settings, '设置'));
+          const medicationButton = createMenuRow(profileAssets.medicalRecord, '我的用药');
+          medicationButton.addEventListener('click', () => {
+            const url = new URL('./medication-patient.html', location.href);
+            url.searchParams.set('pid', patientId);
+            const name = savedBasicInfo.name || patientName;
+            if (name) url.searchParams.set('patient', name);
+            location.assign(url.href);
+          });
+          menu.append(medicationButton, createMenuRow(profileAssets.settings, '设置'));
 
           const logout = document.createElement('button');
           logout.className = 'ai-profile-logout';
