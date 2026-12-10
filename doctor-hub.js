@@ -1,6 +1,21 @@
 (function () {
   'use strict';
   const params = new URLSearchParams(location.search);
+  let noAiPreview = params.get('noai') === '1';
+  try { noAiPreview = noAiPreview || localStorage.getItem('wecom.preview.version.v2') === 'no-ai'; } catch {}
+  if (noAiPreview) {
+    document.documentElement.classList.add('is-no-ai');
+    const assistantEntry = document.getElementById('open-assistant');
+    if (assistantEntry) {
+      assistantEntry.hidden = true;
+      assistantEntry.style.display = 'none';
+    }
+    const banner = document.getElementById('workbench-banner');
+    if (banner) banner.hidden = false;
+    if (document.body.dataset.page === 'assistant') {
+      location.replace('./doctor-hub.html' + (location.search || ''));
+    }
+  }
   const embedded = params.get('host') === 'wecom-preview' && params.get('embedded') === '1' && window.parent !== window;
   const scoped = params.has('pid');
   const roster = [

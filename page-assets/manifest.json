@@ -5,9 +5,9 @@
     {
       "path": "卓睦鸟患管平台-交互原型.html",
       "beforeBytes": 9017412,
-      "afterBytes": 7326,
+      "afterBytes": 7388,
       "originalSha256": "ecf98b37c3ae30075b3c2de542e53bc82d7e5c61d343cbec7c1bc59044722c59",
-      "sha256": "09291c122c7505892e38834463594584787cbac61dc94a766e6ebf9fe51443b5"
+      "sha256": "fbe3dbc66cf8ee1ef9d2c7093a1ceceef880cef41244a3e3e47f4c74e95fdbd5"
     },
     {
       "path": "卓睦鸟患管助手-患者端-交互原型.html",
@@ -517,8 +517,8 @@
       "kind": "script",
       "attributes": " id=\"ops-v3-script\"",
       "path": "page-assets/scripts/ops-v3-script.js",
-      "sha256": "d914dd5e124cf0abf068eb2e00a6f48cd6c049ebe7fbc03cffc5bc396d2d11e5",
-      "bytes": 482126,
+      "sha256": "ff8f39ff3a9b96ca810defc7698777c4e2d1c7a50f9bf55f40caec12fc6e3f06",
+      "bytes": 484254,
       "originalSha256": "2e43d008afebf6ccc79fd9ee0a6521452e8beaadb561368c560c9b1afbbf10fe"
     },
     {
@@ -724,10 +724,10 @@
   ],
   "totals": {
     "originalHtmlBytes": 36739955,
-    "htmlBytes": 159842,
+    "htmlBytes": 159904,
     "sharedAssetBytes": 12772695,
-    "externalCodeBytes": 2544476,
-    "totalBytes": 15477013,
+    "externalCodeBytes": 2546604,
+    "totalBytes": 15479203,
     "uniqueAssets": 44,
     "assetOccurrences": 101
   }

@@ -495,3 +495,8 @@
 @media(min-width:601px){
   .phone-screen.wc-native-header #plugin-pages{inset:46px 0 24px}
 }
+
+.preview-version { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border-radius: 9px; background: #dfe8f2; box-shadow: inset 0 0 0 1px #cfdbe8; }
+.preview-version button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; color: #5a728a; font-size: 13px; cursor: pointer; }
+.preview-version button[aria-pressed="true"] { background: #fff; color: #176bd8; font-weight: 600; box-shadow: 0 1px 3px rgba(23, 54, 92, .16); }
+@media (max-width: 600px) { .preview-version { display: none; } }

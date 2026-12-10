@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="shared/wecom-entry-icons.css">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="chat-profile/handoffs.css?v=20261118-manual-tabs-visible-v11">
-  <link rel="stylesheet" href="wecom-plugin.css?v=a70aea9a0652">
+  <link rel="stylesheet" href="wecom-plugin.css?v=dc52b9e7a104">
   <link rel="stylesheet" href="chat-profile/archive.css?v=20261117-timeline-upload-v1">
   <link rel="stylesheet" href="chat-profile/health.css?v=20261028-tabs-sticky-v1">
   <link rel="stylesheet" href="chat-profile/followups.css?v=20261029-followups-selected-v5">
@@ -31,11 +31,15 @@
   <script src="shared/image-preview.js?v=20261027-image-preview-v1"></script>
   <script src="shared/clinic-audio.js?v=20261024-health-entry-v7"></script>
   <script src="shared/mobile-swipe-back.js?v=9014937dadd7" defer></script>
-  <script src="wecom-plugin.js?v=627752952b33" defer></script>
+  <script src="wecom-plugin.js?v=a7f02d6b91c5" defer></script>
 </head>
 <body>
   <main class="preview-stage">
     <header class="preview-heading"><a href="./index.html">‹ 原型入口</a><h1>企微插件</h1><span>手机预览</span></header>
+    <div class="preview-version" role="group" aria-label="插件版本切换">
+      <button type="button" data-plugin-version="current" aria-pressed="true">当前版本（含 AI 助手）</button>
+      <button type="button" data-plugin-version="no-ai" aria-pressed="false">新版（不含 AI 助手）</button>
+    </div>
     <div class="phone-scale-box">
     <section class="phone-device" aria-label="企微插件手机预览">
       <img class="phone-bezel" src="assets/iphone-bezel.png" alt="" aria-hidden="true" draggable="false">

@@ -3,6 +3,8 @@
 
   const pageSize = 10;
   const ended = new Set(['published', 'partial', 'failed', 'canceled']);
+  const removable = new Set(['scheduled', 'published', 'partial', 'failed', 'canceled']);
+  let flashTimer;
   const defaultFilters = () => ({ title: '', status: '', creator: '', from: '', to: '' });
 
   function viewState(state) {
@@ -74,7 +76,7 @@
   function listRow(task, H, view) {
     const { escape, button } = H;
     const status = H.status(task);
-    const selectable = ended.has(status);
+    const selectable = removable.has(status);
     const id = idAttr(task.id, H);
     const canInspect = canSeeInteractions(task, H);
     const count = kind => canInspect ? button(String(H.people(task, kind).length), 'detail', 'text',
@@ -87,7 +89,9 @@
       escape(task.id) + '">' + escape(task.id) + '</small></td><td>' + H.taskBadge(task) +
       '</td><td>' + escape(task.creator || '—') + '</td><td class="moment-numeric">' + count('likes') + '</td><td class="moment-numeric">' + count('comments') +
       '</td><td class="moment-numeric">' + (audienceCount ?? '—') + '</td><td><span class="moment-overview-audience" title="' +
-      audience + '">' + audience + '</span></td><td class="moment-row-actions">' + button('详情', 'detail', 'text', id) +
+      audience + '">' + audience + '</span></td><td class="moment-time">' +
+      (task.createdAt ? escape(H.timeLabel(task.createdAt)) : '—') + '</td><td class="moment-time">' +
+      (task.publishedAt || task.dispatchAt ? escape(H.timeLabel(task.publishedAt || task.dispatchAt)) : '—') + '</td><td class="moment-row-actions">' + button('详情', 'detail', 'text', id) +
       (status === 'scheduled' ? button('编辑', 'edit', 'text', id) : '') + button('复制', 'copy', 'text', id) +
       (selectable ? button('删除', 'overview-row-remove', 'text', id) : '') + '</td></tr>';
   }
@@ -102,25 +106,31 @@
     const { escape, button } = H;
     const view = viewState(state);
     const { all, pages, rows } = pageData(state, H);
-    const available = new Set(all.filter(task => ended.has(H.status(task))).map(task => task.id));
+    const available = new Set(all.filter(task => removable.has(H.status(task))).map(task => task.id));
     view.selection.forEach(id => { if (!available.has(id)) view.selection.delete(id); });
     const selectable = rows.filter(task => available.has(task.id));
     const selected = view.selection.size;
     const draft = view.draft;
     const states = Object.entries(H.taskStates);
     const creators = [...new Set(state.tasks.map(task => task.creator).filter(Boolean))].map(name => [name, name]);
-    const blank = rows.length ? '' : '<tr><td colspan="9">' + H.empty(state.tasks.length ? '没有符合条件的任务' : '暂无朋友圈任务') + '</td></tr>';
-    const confirm = view.confirming && selected ? '<div class="moment-removal" role="alert"><div><strong>删除选中的 ' + selected +
-      ' 条任务记录？</strong><span>已发表的朋友圈将继续保留。</span></div>' + button('取消', 'overview-keep') +
-      button('删除记录', 'overview-confirm-remove', 'ops-button-danger') + '</div>' : '';
-    const statusTabs = [['', '全部'], ['scheduled', '待下发'], ['processing', '发表中'], ['published', '已发表'],
-      ['partial', '部分已发表'], ['failed', '发表失败'], ['canceled', '已取消']];
-    const statusCount = value => value ? all.filter(task => H.status(task) === value).length : all.length;
-    const activeStatus = draft.status || '';
+    const blank = rows.length ? '' : '<tr><td colspan="11">' + H.empty(state.tasks.length ? '没有符合条件的任务' : '暂无朋友圈任务') + '</td></tr>';
     const iconButton = (name, label, action, pressed) =>
       '<button class="ops-icon-button" type="button" aria-label="' + label + '" title="' + label +
       '" data-moments-action="' + action + '"' + (pressed === undefined ? '' : ' aria-pressed="' + pressed + '"') +
       '><i class="fa-solid ' + name + ' ops-icon" aria-hidden="true"></i></button>';
+    const selectedTasks = state.tasks.filter(task => view.selection.has(task.id));
+    const recallTasks = selectedTasks.filter(task => H.status(task) === 'published' || H.status(task) === 'partial');
+    const removalText = recallTasks.length
+      ? '该任务已发布，删除后将同步撤回对应微信朋友圈，是否继续？'
+      : selectedTasks.some(task => H.status(task) === 'scheduled')
+        ? '删除后将不再下发该任务，是否继续？'
+        : '删除后任务记录将移除，是否继续？';
+    const confirm = view.confirming && selected ? '<div class="ops-modal-backdrop"><section class="ops-modal is-sm moment-remove-dialog" role="dialog" aria-modal="true" aria-labelledby="moment-remove-title">' +
+      '<header class="ops-modal-header"><h2 id="moment-remove-title">删除任务</h2>' + iconButton('fa-xmark', '关闭', 'overview-keep') + '</header>' +
+      '<div class="ops-modal-body"><p>' + removalText + '</p>' +
+      (selected > 1 ? '<p>共选中 ' + selected + ' 条任务' + (recallTasks.length ? '，其中 ' + recallTasks.length + ' 条已发布，将同步撤回。' : '。') + '</p>' : '') +
+      '</div><footer class="ops-modal-footer">' + button('取消', 'overview-keep') +
+      button(recallTasks.length ? '删除并撤回' : '确认删除', 'overview-confirm-remove', 'ops-button-danger') + '</footer></section></div>' : '';
     return '<div class="moments-list-head"><div class="moments-list-head-row"><nav class="ops-breadcrumb" aria-label="面包屑">' +
       '<span><span>首页</span><b>/</b></span><span><span>运营管理</span><b>/</b></span><span><span>朋友圈触达</span></span></nav>' +
       '<div class="ops-page-actions">' + iconButton('fa-magnifying-glass', '搜索', 'overview-focus-search') +
@@ -136,17 +146,15 @@
       '"><span>至</span><input type="date" name="overview-to" aria-label="计划发送结束日期" value="' + escape(draft.to) +
       '"></div><div class="moment-filter-buttons"><button class="ops-button ops-button-primary-outline" type="submit" data-moments-action="overview-search">搜索</button>' +
       button('重置', 'overview-reset') + '</div></form>' : '') + '</div>' +
-      '<div class="moment-status-row"><div class="ops-message-statuses moment-status-tabs" role="tablist" aria-label="任务状态">' +
-      statusTabs.map(([value, label]) => '<button type="button" role="tab" aria-selected="' + (activeStatus === value) +
-        '" class="' + (activeStatus === value ? 'is-active' : '') + '" data-moments-action="overview-status-tab" data-value="' +
-        value + '">' + label + '<span class="ops-count-badge">' + statusCount(value) + '</span></button>').join('') + '</div></div>' +
+      (view.flash ? '<p class="moments-success" role="status">' + escape(view.flash) + '</p>' : '') +
       confirm + '<p class="moments-error" data-moments-error role="alert" hidden></p>' +
       '<section class="ops-card moment-list-panel"><div class="moments-table-scroll"><table class="ops-table moment-task-table" aria-label="朋友圈任务">' +
-      '<thead><tr><th scope="col">' + checkbox('选择本页已结束的任务', 'overview-page-select', '',
+      '<thead><tr><th scope="col">' + checkbox('选择本页可删除的任务', 'overview-page-select', '',
         selectable.length > 0 && selectable.every(task => view.selection.has(task.id)), !selectable.length, H) +
       '</th><th scope="col">任务名称 / ID</th><th scope="col">任务状态</th><th scope="col">创建者</th>' +
-      sortableHeading('点赞人数', 'likes', view) + sortableHeading('评论人数', 'comments', view) +
+      sortableHeading('点赞数', 'likes', view) + sortableHeading('评论数', 'comments', view) +
       '<th scope="col" class="moment-numeric">预计可见客户数</th><th scope="col">发送范围</th>' +
+      '<th scope="col" class="moment-time">创建时间</th><th scope="col" class="moment-time">发送时间</th>' +
       '<th scope="col">操作</th></tr></thead><tbody>' + rows.map(task => listRow(task, H, view)).join('') + blank + '</tbody></table></div>' +
       '<footer class="moment-pagination"><span>共 ' + all.length + ' 条</span><span>10 条 / 页</span>' +
       button('‹', 'overview-prev', '', 'aria-label="上一页"' + (view.page <= 1 ? ' disabled' : '')) +
@@ -174,18 +182,34 @@
 
   function advancedDetails(task, H) {
     const { like, comments, replies, expiry } = task.advanced || {};
-    const delay = ({ hours, minutes }) => '发表后 ' + [hours && hours + ' 小时', minutes && minutes + ' 分钟']
-      .filter(Boolean).join(' ');
+    const elapsed = ({ hours, minutes }) => {
+      const h = Number(hours) || 0;
+      const m = Number(minutes) || 0;
+      const parts = [];
+      if (h) parts.push(h + '小时');
+      if (m) parts.push(m + '分钟');
+      return parts.length ? parts.join('') : '0分钟';
+    };
     const entries = [];
-    if (like?.enabled) entries.push(detailField('延时点赞', H.escape(delay(like))));
-    if (comments?.enabled) entries.push(detailField('延时评论', (comments.rows || [])
-      .map(row => '<p>' + H.escape(delay(row) + ' · ' + row.text) + '</p>').join('')));
-    if (replies?.enabled) entries.push(detailField('自动回复', (replies.rows || [])
-      .map(row => '<p>' + H.escape(row.keywords.join('、') + ' → ' + row.text) + '</p>').join('')));
-    if (expiry?.enabled) entries.push(detailField('失效时间', H.escape('任务开始 ' + expiry.days + ' 天后')));
+    if (like?.enabled) {
+      entries.push(detailField('延时点赞', H.escape('发朋友圈 ' + elapsed(like) + '后，自动进行点赞')));
+    }
+    if (comments?.enabled && comments.rows?.length) {
+      entries.push(detailField('延时评论', comments.rows.map((row, index) =>
+        '<p>' + H.escape((index + 1) + '、发朋友圈 ' + elapsed(row) + '后，发送评论：“' + row.text + '”') + '</p>').join('')));
+    }
+    if (replies?.enabled && replies.rows?.length) {
+      entries.push(detailField('自动回复', replies.rows.map((row, index) =>
+        '<p>' + H.escape((index + 1) + '、客户触发' + (row.keywords || []).map(word => '【' + word + '】').join('') +
+          '后，自动回复：“' + row.text + '”') + '</p>').join('')));
+    }
+    if (expiry?.enabled) {
+      entries.push(detailField('失效时间', H.escape('当超过任务开始时间 ' + expiry.days +
+        '天后，以上高级设置内容将失效且停止执行')));
+    }
     return '<section class="moment-detail-block"><header><h2>高级设置</h2></header>' +
       (entries.length ? '<dl class="moment-detail-fields">' + entries.join('') + '</dl>' :
-        '<p class="moment-detail-empty">未配置高级设置</p>') + '</section>';
+        '<p class="moment-detail-empty">无</p>') + '</section>';
   }
 
   function sendData(task, deliveries, publishedCount, metrics, H) {
@@ -204,33 +228,28 @@
   function accountCard(task, account, publishedCount, state, H) {
     const { escape, button } = H;
     const published = account.status === 'published';
+    const { likes, comments } = accountInteractions(task, account, publishedCount);
     const attributes = 'data-value="' + escape(account.doctor) + '"';
-    const findInteractions = kind => (task[kind] || []).filter(row =>
-      row.accountId === account.doctor || (!row.accountId && publishedCount === 1));
     let body = '';
     if (published) {
-      const likes = findInteractions('likes');
-      const comments = findInteractions('comments').sort((a, b) => b.time - a.time);
       const liked = likes.some(row => row.accountId === account.doctor && row.byAccount);
-      const draft = state.detailComment;
-      const composing = draft?.accountId === account.doctor;
+      const seenAt = Number(task.commentReads?.[account.doctor]) || 0;
+      const unread = comments.filter(row => !row.byAccount && row.time > seenAt).length;
       body = '<div class="moment-account-counts"><span>点赞 <strong>' + likes.length + '</strong></span><span>评论 <strong>' +
-        comments.length + '</strong></span></div><div class="moment-account-actions">' +
-        button(liked ? '已点赞' : '点赞', 'account-like', '', attributes + (liked ? ' disabled' : '')) +
-        button('评论', 'account-comment', '', attributes) + button('刷新', 'detail-refresh') + '</div>' +
-        (composing ? '<form class="moment-account-compose" data-moments-comment="' + escape(account.doctor) +
-          '"><textarea name="comment" aria-label="评论内容" placeholder="输入评论" rows="2" maxlength="500" required>' +
-          escape(draft.text) + '</textarea><div>' + button('取消', 'cancel-comment') +
-          '<button class="ops-button ops-button-primary" type="submit">发表评论</button></div></form>' : '') +
-        (comments.length ? '<ul class="moment-account-comments" aria-label="评论列表">' + comments.map(row =>
-          '<li><strong>' + escape(row.name) + '</strong>' + (row.time ? '<time>' + escape(H.timeLabel(row.time)) + '</time>' : '') +
-          (row.text ? '<p>' + escape(row.text) + '</p>' : '') + '</li>').join('') + '</ul>' : '');
+        comments.length + '</strong>' + (unread ? '<i class="moment-unread" aria-label="' + unread + ' 条未读评论">+' +
+          unread + '</i>' : '') + '</span></div><div class="moment-account-actions">' +
+        button(liked ? '已点赞' : '点赞', 'account-like', '',
+          attributes + ' aria-pressed="' + liked + '" title="' + (liked ? '取消点赞' : '点赞') + '"') +
+        button('评论详情', 'account-drawer', '', attributes) + '</div>';
+    } else if (account.status === 'failed') {
+      body = (account.reason ? '<p class="moment-account-reason">' + escape(account.reason) + '</p>' : '') +
+        '<div class="moment-account-actions">' + button('重新下发', 'account-retry', '',
+          'data-value="' + escape(account.doctor) + '"') + '</div>';
     }
     return '<article class="moment-account"><header><span class="moments-avatar" aria-hidden="true">' +
       escape(account.doctorName?.slice(0, 1)) + '</span><div><h3>' + escape(account.doctorName || '—') + '</h3>' +
       (account.publishedAt ? '<time>' + escape(H.timeLabel(account.publishedAt)) + '</time>' : '') +
-      '</div>' + H.badge(account.status) + '</header><div class="moment-account-body">' +
-      (account.reason ? '<p class="moment-account-reason">' + escape(account.reason) + '</p>' : '') + body + '</div></article>';
+      '</div>' + H.badge(account.status) + '</header><div class="moment-account-body">' + body + '</div></article>';
   }
 
   function scopeDetails(task, state, deliveries, H) {
@@ -260,33 +279,73 @@
       '<dl class="moment-detail-fields">' + conditions.join('') + '</dl></section>';
   }
 
+  function accountInteractions(task, account, publishedCount) {
+    const match = row => row.accountId === account.doctor || (!row.accountId && publishedCount === 1);
+    return { likes: (task.likes || []).filter(match), comments: (task.comments || []).filter(match) };
+  }
+
+  function accountsSection(task, state, deliveries, publishedCount, H) {
+    const { button } = H;
+    const failed = deliveries.filter(row => row.status === 'failed').length;
+    return '<section class="ops-card moment-detail-section moment-detail-accounts"><header><h2>托管账号朋友圈明细</h2>' +
+      '<div class="moment-detail-account-actions">' +
+      (failed ? button('一键重试异常节点', 'retry-failed', 'ops-button-danger-outline') : '') +
+      button('刷新', 'detail-refresh', '', 'aria-label="刷新账号明细"') + '</div></header>' +
+      '<div class="moment-account-list">' +
+      (deliveries.length ? deliveries.map(row => accountCard(task, row, publishedCount, state, H)).join('') :
+        '<p class="moment-detail-empty">暂无托管账号</p>') + '</div></section>';
+  }
+
+  function interactionDrawer(task, state, deliveries, publishedCount, H) {
+    if (!state.detailDrawer) return '';
+    const { escape, button } = H;
+    const account = deliveries.find(row => row.doctor === state.detailDrawer && row.status === 'published');
+    if (!account) return '';
+    const comments = accountInteractions(task, account, publishedCount).comments;
+    const reply = state.detailReply && state.detailReply.accountId === account.doctor ? state.detailReply : null;
+    const ordered = comments.slice().sort((a, b) => a.time - b.time);
+    const rows = ordered.length ? ordered.map((row, index) => {
+      const composing = reply && reply.index === index;
+      return '<article class="moment-drawer-comment' + (row.byAccount ? ' is-account' : '') + '"><header><strong>' +
+        escape(row.name) + '</strong>' + (row.time ? '<time>' + escape(H.timeLabel(row.time)) + '</time>' : '') +
+        '</header>' + (row.replyTo ? '<p class="moment-drawer-reply-to">回复 ' + escape(row.replyTo) + '</p>' : '') +
+        (row.text ? '<p>' + escape(row.text) + '</p>' : '') +
+        (!row.byAccount ? button(composing ? '收起回复' : '回复', 'drawer-reply', 'text',
+          'data-value="' + escape(account.doctor) + '" data-index="' + index + '"') : '') +
+        (composing ? '<form class="moment-drawer-reply" data-moments-reply data-account="' + escape(account.doctor) +
+          '" data-patient="' + escape(row.name) + '"><div class="moment-emoji-field"><textarea id="moment-reply-' +
+          escape(account.doctor) + '-' + index + '" name="reply" aria-label="回复内容" placeholder="输入回复内容" rows="2" maxlength="500" required>' +
+          escape(reply.text) + '</textarea>' +
+          (root.MomentsEmoji ? root.MomentsEmoji.picker('moment-reply-' + escape(account.doctor) + '-' + index) : '') +
+          '</div><div class="moment-drawer-reply-actions">' + button('取消', 'drawer-reply-cancel') +
+          '<button class="ops-button ops-button-primary" type="submit">发表回复</button></div></form>' : '') + '</article>';
+    }).join('') : '<p class="moment-detail-empty">暂无评论</p>';
+    return '<div class="moment-drawer-backdrop"><aside class="moment-drawer" role="dialog" aria-modal="true" aria-label="互动详情">' +
+      '<header class="moment-drawer-head"><div><h2>互动详情</h2><p>' + escape(account.doctorName || '') + ' · ' +
+      comments.length + ' 条评论</p></div><div class="moment-drawer-head-actions">' +
+      '<button class="ops-icon-button" type="button" data-moments-action="drawer-close" aria-label="关闭互动详情">' +
+      '<i class="fa-solid fa-xmark ops-icon" aria-hidden="true"></i></button></div></header>' +
+      '<div class="moment-drawer-body">' + rows + '</div></aside></div>';
+  }
+
   function detailPage(task, state, H) {
     const { escape, button } = H;
-    const status = H.status(task);
     const deliveries = H.deliveries(task);
     const publishedCount = deliveries.filter(row => row.status === 'published').length;
-    const id = idAttr(task.id, H);
     const metrics = { estimate: visiblePatients(task) ?? '—', likes: publishedCount ? (task.likes || []).length : '—',
       comments: publishedCount ? (task.comments || []).length : '—' };
-    const metricCount = kind => publishedCount ? button(metrics[kind], 'interactions', 'text',
-      'data-value="' + kind + '" aria-label="查看' + (kind === 'likes' ? '点赞' : '评论') + '记录"') : metrics[kind];
     const hasUnassigned = publishedCount > 1 && [...(task.likes || []), ...(task.comments || [])].some(row => !row.accountId);
     return '<div class="moments-heading moments-back-heading moment-overview-heading">' + button('‹ 返回列表', 'list', 'text') +
-      '<h1>' + escape(task.title) + '</h1><div class="moments-heading-actions">' +
-      (status === 'scheduled' ? button('编辑任务', 'edit', '', id) + button('取消定时', 'cancel-schedule') : '') +
-      '</div></div>' +
+      '<h1>' + escape(task.title) + '</h1></div>' +
       '<div class="moment-detail-stack"><p class="moments-error moment-detail-alert" data-moments-error role="alert" hidden></p>' +
+      (state.detailFlash ? '<p class="moments-success" role="status">' + escape(state.detailFlash) + '</p>' : '') +
       '<section class="ops-card moment-detail-section moment-detail-overview" aria-label="任务概览"><dl class="moment-detail-metrics">' +
       detailField('任务状态', H.taskBadge(task)) + detailField('预计可见客户数', metrics.estimate) +
-      detailField('点赞数', metricCount('likes')) + detailField('评论数', metricCount('comments')) + '</dl></section>' +
+      detailField('点赞数', metrics.likes) + detailField('评论数', metrics.comments) + '</dl></section>' +
       '<div class="ops-card moment-detail-data">' + advancedDetails(task, H) +
       sendData(task, deliveries, publishedCount, metrics, H) + '</div>' +
-      '<section class="ops-card moment-detail-section moment-detail-accounts"><header><h2>托管账号朋友圈明细</h2>' +
-      button('刷新', 'detail-refresh', '', 'aria-label="刷新账号明细"') + '</header><div class="moment-account-list">' +
-      (deliveries.length ? deliveries.map(row => accountCard(task, row, publishedCount, state, H)).join('') :
-        '<p class="moment-detail-empty">暂无托管账号</p>') + '</div>' +
+      accountsSection(task, state, deliveries, publishedCount, H) +
       (hasUnassigned ? '<p class="moment-detail-empty">部分历史互动仅计入任务汇总。</p>' : '') +
-      (publishedCount && state.interactionTab ? interactionPanel(task, state, H) : '') + '</section>' +
       '<div class="moment-detail-bottom">' + scopeDetails(task, state, deliveries, H) +
       '<section class="ops-card moment-detail-section moment-detail-preview"><header><h2>发送内容预览</h2></header>' +
       root.MomentsEditor.preview(task, state, H, task.publishedAt ? H.timeLabel(task.publishedAt) : '') +
@@ -295,7 +354,7 @@
   }
 
   function exportRows(rows, H) {
-    const records = [['任务名称', '任务ID', '状态', '创建者', '点赞人数', '评论人数', '预计可见客户数', '发送范围']];
+    const records = [['任务名称', '任务ID', '状态', '创建者', '点赞数', '评论数', '预计可见客户数', '发送范围']];
     rows.forEach(task => records.push([
       task.title, task.id, H.taskStatusLabel(task), task.creator || '—', canSeeInteractions(task, H) ? H.people(task, 'likes').length : '',
       canSeeInteractions(task, H) ? H.people(task, 'comments').length : '', visiblePatients(task) ?? '', audienceLabel(task)
@@ -310,12 +369,14 @@
     const link = document.createElement('a');
     link.href = url;
     link.download = '朋友圈任务-' + H.timeLabel(Date.now()).slice(0, 10) + '.csv';
+    document.body.appendChild(link);
     link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    link.remove();
+    URL.revokeObjectURL(url);
   }
 
   function click(action, target, state, H) {
-    if (!action.startsWith('overview-')) return false;
+    if (!action || !action.startsWith('overview-')) return false;
     const view = viewState(state);
     switch (action) {
       case 'overview-toggle-filter':
@@ -323,24 +384,11 @@
         break;
       case 'overview-focus-search':
         state.listFiltersOpen = true;
-        H.render();
-        root.requestAnimationFrame?.(() => state.host?.querySelector('input[name="overview-title"]')?.focus());
+        H.render('input[name="overview-title"]');
         return true;
       case 'overview-settings':
-        return true;
-      case 'overview-status-tab': {
-        const value = target.dataset.value || '';
-        view.draft.status = value;
-        view.filters = { ...view.draft };
-        view.selection.clear();
-        view.page = 1;
         break;
-      }
       case 'overview-search':
-        if (view.draft.from && view.draft.to && view.draft.from > view.draft.to) {
-          H.setError('结束日期应晚于或等于开始日期。');
-          return true;
-        }
         view.filters = { ...view.draft };
         view.selection.clear();
         view.page = 1;
@@ -359,7 +407,7 @@
         else view.selection.delete(target.dataset.id);
         break;
       case 'overview-page-select':
-        for (const task of pageData(state, H).rows.filter(row => ended.has(H.status(row)))) {
+        for (const task of pageData(state, H).rows.filter(row => removable.has(H.status(row)))) {
           if (target.checked) view.selection.add(task.id);
           else view.selection.delete(task.id);
         }
@@ -376,12 +424,21 @@
         return true;
       case 'overview-confirm-remove':
         if (!view.confirming || !view.selection.size) return true;
+        const recall = state.tasks.some(task => view.selection.has(task.id) &&
+          ['published', 'partial'].includes(H.status(task)));
         if (!H.updateTasks(tasks => {
           const selected = tasks.filter(row => view.selection.has(row.id));
-          if (selected.length !== view.selection.size || selected.some(row => !ended.has(H.status(row)))) return null;
+          if (selected.length !== view.selection.size || selected.some(row => !removable.has(H.status(row)))) return null;
           return tasks.filter(row => !view.selection.has(row.id));
         })) return true;
         view.selection.clear();
+        view.flash = recall ? '已删除任务，并已同步撤回对应微信朋友圈。' : '已删除任务记录。';
+        if (flashTimer) clearTimeout(flashTimer);
+        flashTimer = setTimeout(() => {
+          if (state.overview !== view) return;
+          view.flash = '';
+          H.render();
+        }, 3200);
         break;
       case 'overview-keep': break;
       case 'overview-prev': view.page--; break;
@@ -406,5 +463,10 @@
     return true;
   }
 
-  root.MomentsOverview = { listPage, detailPage, click, input };
+  function drawerPage(task, state, H) {
+    const rows = H.deliveries(task);
+    return interactionDrawer(task, state, rows, rows.filter(row => row.status === 'published').length, H);
+  }
+
+  root.MomentsOverview = { listPage, detailPage, drawerPage, click, input };
 })(window);

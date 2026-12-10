@@ -13,6 +13,8 @@
   }
 
 
+  const maxAdvancedRows = 5;
+
   function newComment() {
     return { hours: 0, minutes: 1, text: '' };
   }
@@ -64,8 +66,10 @@
     const { like, comments, replies, expiry } = advancedDraft(draft);
     if (like.enabled && !validDelay(like)) return '请填写有效的延时点赞时间，最短为 1 分钟。';
     if (comments.enabled && !comments.rows.length) return '请添加延时评论。';
+    if (comments.enabled && comments.rows.length > maxAdvancedRows) return '延时评论最多添加 ' + maxAdvancedRows + ' 条。';
     if (comments.enabled && comments.rows.some(row => !validDelay(row) || !row.text.trim())) return '请填写每条延时评论的时间和内容。';
     if (replies.enabled && !replies.rows.length) return '请添加自动回复规则。';
+    if (replies.enabled && replies.rows.length > maxAdvancedRows) return '自动回复规则最多添加 ' + maxAdvancedRows + ' 条。';
     if (replies.enabled && replies.rows.some(row => !keywords(row).length || !row.text.trim())) return '请填写每条自动回复的关键词和回复内容。';
     if (expiry.enabled && (!Number.isSafeInteger(Number(expiry.days)) || Number(expiry.days) < 1)) return '失效时间至少为 1 天，请填写整数。';
     return '';
@@ -113,9 +117,22 @@
   function attachmentEditor(draft, type, h) {
     if (type === '纯文本') return '';
     if (type === '网页') {
-      return '<div class="mom-ed-link-fields"><label><span>网页链接</span><input type="url" name="postUrl" placeholder="https://" value="' +
-        h.escape(draft.linkUrl ?? draft.media?.url ?? '') + '"></label><label><span>链接标题</span><input name="linkTitle" maxlength="120" ' +
-        'placeholder="选填" value="' + h.escape(draft.linkTitle ?? draft.media?.name ?? '') + '"></label></div>';
+      const cover = draft.linkCover || (draft.media?.cover ? { dataUrl: draft.media.cover, name: draft.media.coverName } : null);
+      const coverHtml = cover?.dataUrl
+        ? '<div class="mom-ed-cover-preview"><img src="' + h.escape(cover.dataUrl) + '" alt="' + h.escape(cover.name || '网页封面') +
+          '"><button type="button" data-moments-action="remove-cover" aria-label="移除网页封面">×</button></div>'
+        : '<label class="mom-ed-file mom-ed-cover-add"><span aria-hidden="true">＋</span><input type="file" name="linkCover" ' +
+          'accept="image/jpeg,image/png,.jpg,.jpeg,.png" aria-label="上传网页封面"></label>';
+      return '<div class="mom-ed-web">' +
+        '<label><span>链接地址</span><input type="url" name="postUrl" placeholder="请输入链接地址" value="' +
+        h.escape(draft.linkUrl ?? draft.media?.url ?? '') + '"></label>' +
+        '<label><span>网页标题</span><input name="linkTitle" maxlength="120" placeholder="请输入标题" value="' +
+        h.escape(draft.linkTitle ?? draft.media?.name ?? '') + '"></label>' +
+        '<label><span>网页描述</span><textarea name="linkDescription" rows="3" maxlength="200" placeholder="请输入网页描述">' +
+        h.escape(draft.linkDescription ?? draft.media?.description ?? '') + '</textarea></label>' +
+        '<div class="mom-ed-cover"><span>网页封面</span>' + coverHtml +
+        '<p class="mom-ed-upload-hint">支持扩展名 jpg、jpeg、png 图片，大小不能超过 2MB</p>' +
+        '<p class="mom-ed-upload-error" data-cover-error role="alert" hidden></p></div></div>';
     }
     if (type === '图文') {
       const images = postImages(draft);
@@ -143,9 +160,11 @@
       '" aria-pressed="' + (label === type) + '">' + label + '</button>').join('');
     const composer = '<div class="mom-ed-composer"><div class="mom-ed-content-bar"><nav aria-label="内容类型">' +
       buttons + '</nav>' + h.button('引用素材', 'materials', 'text', 'aria-haspopup="dialog"') + '</div>' +
-      '<div class="mom-ed-content-body"><textarea id="moments-post" name="text" aria-label="朋友圈正文" rows="4" maxlength="2000" placeholder="请输入正文内容"' +
+      '<div class="mom-ed-content-body"><div class="moment-emoji-field"><textarea id="moments-post" name="text" aria-label="朋友圈正文" rows="4" maxlength="2000" placeholder="请输入正文内容"' +
       (type === '纯文本' ? ' required' : '') + '>' +
-      h.escape(draft.text) + '</textarea>' + attachmentEditor(draft, type, h) + '</div></div>' +
+      h.escape(draft.text) + '</textarea>' +
+      (root.MomentsEmoji ? root.MomentsEmoji.picker('moments-post') : '') + '</div>' +
+      attachmentEditor(draft, type, h) + '</div></div>' +
       '<p class="mom-ed-content-notice"><span aria-hidden="true">ⓘ</span> 请勿使用涉黄、暴力等敏感词</p>' +
       (draft.sources?.length ? '<p class="mom-ed-source">已引用 · ' + h.escape(draft.sources.map(item => item.name).join('、')) + '</p>' : '');
     return card('朋友圈内容', field('<label for="moments-post">发送内容</label>', composer, true));
@@ -175,8 +194,13 @@
         '" data-row="' + index + '" aria-label="删除' + label + '"');
     }
     function body(group, row, index, title) {
-      return '<label class="mom-ed-rule-body"><span>' + title + '</span><textarea name="advancedValue" data-group="' + group +
-        '" data-row="' + index + '" data-key="text" rows="2" placeholder="请输入内容">' + h.escape(row.text) + '</textarea></label>';
+      const id = 'moment-' + group + '-text-' + index;
+      const textarea = '<textarea id="' + id + '" name="advancedValue" data-group="' + group +
+        '" data-row="' + index + '" data-key="text" rows="2" placeholder="请输入内容">' + h.escape(row.text) + '</textarea>';
+      const contents = root.MomentsEmoji
+        ? '<div class="moment-emoji-field">' + textarea + root.MomentsEmoji.picker(id) + '</div>'
+        : textarea;
+      return '<label class="mom-ed-rule-body"><span>' + title + '</span>' + contents + '</label>';
     }
     function replyRow(row, index) {
       const tags = row.keywords.map((word, i) => '<button type="button" class="mom-ed-keyword" data-moments-action="remove-keyword" data-row="' +
@@ -192,9 +216,13 @@
       toggle('comments', '延时评论', () => settings.comments.rows.map((row, index) =>
         '<div class="mom-ed-rule-row"><div class="mom-ed-rule-top">' + delay('comments', row, index) +
         removeRow('comments', index, '延时评论') + '</div>' + body('comments', row, index, '发送评论') + '</div>').join('') +
-        h.button('＋ 新增延时评论内容', 'add-rule', '', 'data-group="comments"')) +
+        (settings.comments.rows.length < maxAdvancedRows
+          ? h.button('＋ 新增延时评论内容', 'add-rule', '', 'data-group="comments"')
+          : '<p class="mom-ed-rule-limit">最多添加 ' + maxAdvancedRows + ' 条延时评论</p>')) +
       toggle('replies', '自动回复', () => settings.replies.rows.map(replyRow).join('') +
-        h.button('＋ 新增自动回复规则', 'add-rule', '', 'data-group="replies"')) +
+        (settings.replies.rows.length < maxAdvancedRows
+          ? h.button('＋ 新增自动回复规则', 'add-rule', '', 'data-group="replies"')
+          : '<p class="mom-ed-rule-limit">最多添加 ' + maxAdvancedRows + ' 条自动回复规则</p>')) +
       toggle('expiry', '失效时间', () => '<div class="mom-ed-delay"><span>任务开始</span>' + number('expiry', 0, 'days', settings.expiry.days, '失效天数') +
         '<span>天后，高级设置失效</span></div>'));
   }
@@ -225,7 +253,7 @@
       contentSection(draft, h) + advancedSection(draft, h) + deliverySection(draft, h) +
       '<p class="moments-error" data-moments-error role="alert" hidden></p><footer class="mom-ed-footer">' +
       '<button class="ops-button ops-button-primary" type="submit">' + (draft.id ? '保存任务' : '创建任务') +
-      '</button>' + h.button('取消', 'list') + '</footer></div>' + preview(draft, state, h) +
+      '</button>' + h.button('取消', 'form-cancel') + '</footer></div>' + preview(draft, state, h) +
       '</div></form>' + (state.picker ? h.materialPicker() : '');
   }
 
@@ -258,6 +286,7 @@
         const group = target.dataset.group;
         const rows = settings[group].rows;
         if (action === 'add-rule') {
+          if (rows.length >= maxAdvancedRows) return true;
           rows.push(group === 'comments' ? newComment() : newReply());
           h.render('[name="advancedValue"][data-group="' + group + '"][data-row="' + (rows.length - 1) + '"]');
         } else {
@@ -281,6 +310,13 @@
       const type = target.dataset.value;
       changeAttachmentFormat(draft, type);
       h.render('[data-moments-action="post-format"][data-value="' + type + '"]');
+      return true;
+    }
+    if (action === 'remove-cover' && format(draft) === '网页') {
+      draft.linkCover = null;
+      setLink(draft, h);
+      updatePreview(state, h);
+      h.render();
       return true;
     }
     if (action === 'remove-image' && format(draft) === '图文') {
@@ -348,13 +384,38 @@
   function setLink(draft, h) {
     const value = (draft.linkUrl ?? draft.media?.url ?? '').trim();
     const title = (draft.linkTitle ?? (draft.media?.id ? draft.media.name : '') ?? '').trim();
+    const description = (draft.linkDescription ?? draft.media?.description ?? '').trim();
+    const cover = draft.linkCover || (draft.media?.cover ? { dataUrl: draft.media.cover, name: draft.media.coverName } : null);
     const url = /^https?:\/\//i.test(value) && h.safeUrl(value);
     if (url && draft.media?.url === url) {
-      draft.media = { ...draft.media, name: title || new URL(url).hostname };
+      draft.media = { ...draft.media, name: title || new URL(url).hostname, description,
+        cover: cover?.dataUrl || '', coverName: cover?.name || '' };
     } else {
       dropAttachment(draft);
-      if (url) draft.media = { type: '网页', url, name: title || new URL(url).hostname };
+      if (url) draft.media = { type: '网页', url, name: title || new URL(url).hostname, description,
+        cover: cover?.dataUrl || '', coverName: cover?.name || '' };
     }
+  }
+
+  function uploadCover(input, draft, state, h) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const node = state.host.querySelector('[data-cover-error]');
+    const fail = message => {
+      if (node) { node.textContent = message; node.hidden = false; }
+    };
+    if (!/\.(jpe?g|png)$/i.test(file.name) || !/(image\/(jpeg|png))/.test(file.type)) {
+      return fail('请上传 jpg、jpeg 或 png 格式的图片。');
+    }
+    if (file.size > 2 * 1024 * 1024) return fail('网页封面不能超过 2MB。');
+    const reader = new FileReader();
+    reader.onload = () => {
+      draft.linkCover = { dataUrl: String(reader.result), name: file.name };
+      setLink(draft, h);
+      h.render();
+    };
+    reader.readAsDataURL(file);
   }
 
 
@@ -393,9 +454,13 @@
         return true;
       case 'linkTitle':
       case 'postUrl':
-        draft[name === 'postUrl' ? 'linkUrl' : 'linkTitle'] = input.value;
+      case 'linkDescription':
+        draft[name === 'postUrl' ? 'linkUrl' : name === 'linkTitle' ? 'linkTitle' : 'linkDescription'] = input.value;
         setLink(draft, h);
         updatePreview(state, h);
+        return true;
+      case 'linkCover':
+        uploadCover(input, draft, state, h);
         return true;
       case 'postFile':
         addFiles(input, draft, state, h);

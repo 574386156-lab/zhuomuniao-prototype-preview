@@ -789,3 +789,19 @@ body[data-page="patients"] {
 @media (max-width: 319px) {
   .features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.workbench-banner { position: relative; overflow: hidden; margin: 20px var(--intro-inset) 0; padding: 16px 18px 15px; border-radius: 20px; background: #fff; box-shadow: 0 12px 32px rgba(20, 70, 130, .13); }
+.workbench-banner::after { content: ''; position: absolute; right: -26px; bottom: -38px; width: 182px; height: 182px; border-radius: 50%; background: radial-gradient(circle, #e6f1ff, rgba(230, 241, 255, 0)); }
+.workbench-tag { display: inline-flex; max-width: calc(100% - 118px); align-items: center; min-height: 26px; padding: 0 10px; border-radius: 6px; background: #eaf2fd; color: #526b8a; font-size: 12px; line-height: 1; }
+.workbench-banner h2 { position: relative; z-index: 1; max-width: calc(100% - 112px); margin: 15px 0 0; color: #142a56; font-size: 27px; font-weight: 750; line-height: 1.2; letter-spacing: -.02em; }
+.workbench-banner > p { position: relative; z-index: 1; max-width: calc(100% - 112px); margin: 7px 0 0; color: #566d89; font-size: 14px; line-height: 1.5; }
+.workbench-status { position: relative; z-index: 1; display: flex; max-width: calc(100% - 108px); flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; color: #61758d; font-size: 12px; }
+.workbench-online { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 0 9px; border-radius: 6px; background: #eef8f1; color: #3c7a52; }
+.workbench-online i { width: 6px; height: 6px; border-radius: 50%; background: #35a85f; }
+.workbench-motto { color: #7a8da3; }
+.workbench-robot { position: absolute; z-index: 2; right: -4px; bottom: -10px; width: 148px; height: auto; pointer-events: none; }
+@media (max-width: 380px) {
+  .workbench-banner { margin-inline: 13px; padding: 14px 15px 13px; }
+  .workbench-banner h2 { font-size: 24px; }
+  .workbench-robot { width: 132px; }
+}

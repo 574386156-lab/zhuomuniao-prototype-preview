@@ -25,7 +25,7 @@
           { label: "项目管理", icon: "fa-folder", children: [{ label: "项目信息", route: "projects" }] },
           { label: "用户管理", icon: "fa-user", children: [{ label: "医助账号管理", route: "accounts" }, { label: "医生用户管理", route: "doctors" }] },
           { label: "注册管理", icon: "fa-user-plus", children: [{ label: "患者注册场景码配置", route: "patient-scenes" }] },
-          { label: "患者管理", icon: "fa-hospital-user", children: [{ label: "患者档案", route: "patient-archives" }, { label: "医生工作台", href: "./doctor-hub.html?host=web" }, { label: "标签管理", route: "tag-management" }] },
+          { label: "患者管理", icon: "fa-hospital-user", children: [{ label: "患者档案", route: "patient-archives" }, { label: "标签管理", route: "tag-management" }] },
           { label: "会话管理", icon: "fa-comment-dots", children: [{ label: "聚合聊天", route: "aggregate-chat", openInNewWindow: true }, { label: "成员分配与接待管理", route: "member-assignment" }] },
           { label: "运营管理", icon: "fa-chart-column", children: [{ label: "素材管理", route: "materials" }, { label: "消息触达", route: "message-tasks" }, { label: "朋友圈触达", route: "moments" }, { label: "随访规则", route: "followup-rules" }, { label: "患者列表", route: "ops-patients" }] },
           { label: "Bot 管理", icon: "fa-robot", children: [{ label: "Bot 配置", route: "bot-config" }, { label: "智能体管理", route: "agent-admin", external: true }, { label: "智能体工作台（先不做）", route: "agent-management" }] }
@@ -134,7 +134,23 @@
           { id: "d1", name: "张医生", phone: "138****6698", hospital: "A医院", department: "内分泌科", title: "主治医师" },
           { id: "d2", name: "李医生", phone: "139****2286", hospital: "A医院", department: "内分泌科", title: "副主任医师" },
           { id: "d3", name: "陈医生", phone: "136****7812", hospital: "A医院", department: "心内科", title: "主治医师" },
-          { id: "d4", name: "赵医生", phone: "137****5036", hospital: "A医院", department: "呼吸内科", title: "主任医师" }
+          { id: "d4", name: "赵医生", phone: "137****5036", hospital: "A医院", department: "呼吸内科", title: "主任医师" },
+          { id: "d5", name: "王医生", phone: "135****1120", hospital: "A医院", department: "全科医学科", title: "主治医师" },
+          { id: "d6", name: "刘医生", phone: "136****2241", hospital: "A医院", department: "老年医学科", title: "副主任医师" },
+          { id: "d7", name: "杨医生", phone: "137****3352", hospital: "B医院", department: "内分泌科", title: "主治医师" },
+          { id: "d8", name: "黄医生", phone: "138****4463", hospital: "B医院", department: "神经内科", title: "主任医师" },
+          { id: "d9", name: "周医生", phone: "139****5574", hospital: "A医院", department: "心内科", title: "主治医师" },
+          { id: "d10", name: "吴医生", phone: "130****6685", hospital: "A医院", department: "肾内科", title: "副主任医师" },
+          { id: "d11", name: "徐医生", phone: "131****7796", hospital: "B医院", department: "呼吸内科", title: "主治医师" },
+          { id: "d12", name: "孙医生", phone: "132****8807", hospital: "B医院", department: "消化内科", title: "主任医师" },
+          { id: "d13", name: "马医生", phone: "133****9918", hospital: "A医院", department: "骨科", title: "主治医师" },
+          { id: "d14", name: "朱医生", phone: "134****1029", hospital: "A医院", department: "康复医学科", title: "副主任医师" },
+          { id: "d15", name: "胡医生", phone: "135****2130", hospital: "B医院", department: "中医科", title: "主治医师" },
+          { id: "d16", name: "郭医生", phone: "136****3241", hospital: "B医院", department: "眼科", title: "主任医师" },
+          { id: "d17", name: "何医生", phone: "137****4352", hospital: "A医院", department: "皮肤科", title: "主治医师" },
+          { id: "d18", name: "高医生", phone: "138****5463", hospital: "A医院", department: "血液科", title: "副主任医师" },
+          { id: "d19", name: "林医生", phone: "139****6574", hospital: "B医院", department: "泌尿外科", title: "主治医师" },
+          { id: "d20", name: "罗医生", phone: "130****7685", hospital: "B医院", department: "肿瘤科", title: "主任医师" }
         ];
         var assistantOptions = [
           { id: "a1", name: "王医助", account: "wangyizhu", phone: "138****6698" },

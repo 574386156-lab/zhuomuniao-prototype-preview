@@ -25,6 +25,25 @@
   // 企业微信内 WebView 自带原生导航栏，页面不再绘制 wc-header，标题交给原生栏。
   // ?wcNative=1 用于在桌面预览里模拟真机效果。
   var nativeHeaderHost=/wxwork/i.test(navigator.userAgent)||new URLSearchParams(location.search).get('wcNative')==='1';
+  var pluginVersion='no-ai';
+  try{
+    var savedPluginVersion=window.localStorage.getItem('wecom.preview.version.v2');
+    if(savedPluginVersion==='current'||savedPluginVersion==='no-ai')pluginVersion=savedPluginVersion;
+  }catch(error){}
+  function applyPreviewVersion(){
+    Array.prototype.forEach.call(document.querySelectorAll('[data-plugin-version]'),function(button){
+      button.setAttribute('aria-pressed',String(button.getAttribute('data-plugin-version')===pluginVersion));
+    });
+  }
+  document.addEventListener('click',function(event){
+    var button=event.target.closest&&event.target.closest('[data-plugin-version]');
+    if(!button)return;
+    var next=button.getAttribute('data-plugin-version');
+    if(next===pluginVersion)return;
+    pluginVersion=next;
+    try{window.localStorage.setItem('wecom.preview.version.v2',next);}catch(error){}
+    location.reload();
+  });
   function syncTitle(title,suffix){
     var text=String(title==null?'':title),tail=suffix||'企微插件手机预览';
     document.title=text+(nativeHeaderHost?'':' · '+tail);
@@ -653,6 +672,7 @@
     url.searchParams.set('sidebarEnv',window.SidebarConfig.environment());
     url.searchParams.set('projectId',reminderActor.projectId);url.searchParams.set('doctorId',reminderActor.doctorId);
     url.searchParams.set('doctor',patient&&patient.doctor||reminderActor.name);
+    if(pluginVersion==='no-ai')url.searchParams.set('noai','1');
     if(patient){
       url.searchParams.set('pid',patient.patientId);
       url.searchParams.set('patient',patient.name);
@@ -1071,4 +1091,5 @@
   });
   if(swipeBack&&phoneScreen)swipeBack.install({surface:phoneScreen,back:swipeBackInWecom});
   route();
+  applyPreviewVersion();
 })();

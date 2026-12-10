@@ -102,3 +102,12 @@
   .mom-library-main { padding: 4px 10px 0; }
   .mom-library-footer { padding: 8px 10px; }
 }
+
+.mom-library-types { flex-wrap: wrap; gap: 6px; overflow: visible; }
+.mom-library-types .mom-library-choice { min-height: 34px; padding: 0 10px; border: 1px solid #e3e9ee; border-bottom: 1px solid #e3e9ee; border-radius: 6px; }
+.mom-library-types .mom-library-choice[aria-pressed="true"] { background: #eaf3fe; border-color: #a9cdf3; }
+.mom-library-count { margin-left: 6px; padding: 0 5px; border-radius: 8px; background: #f1f5f9; color: #60758c; font-size: 11px; font-weight: 500; }
+.mom-library-types .mom-library-choice[aria-pressed="true"] .mom-library-count { background: #fff; color: #0664bd; }
+
+.mom-library-search { padding: 0 0 10px; }
+.mom-library-search input[type="search"] { width: 100%; min-height: 38px; box-sizing: border-box; }

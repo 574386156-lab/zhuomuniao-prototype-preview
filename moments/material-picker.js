@@ -4,6 +4,7 @@
   const pageSize = 10;
   const scopeOrder = ['平台素材', '租户素材', '个人素材'];
   const contentTypes = { '纯文本': '文本', '图文': '图片' };
+  const types = ['全部', '文本', '图片', '网页', '视频'];
 
   function open(state, h) {
     const items = h.materialOptions();
@@ -11,10 +12,10 @@
     const scopes = [...scopeOrder.filter(scope => publishedScopes.includes(scope)),
       ...publishedScopes.filter(scope => !scopeOrder.includes(scope))];
     const format = state.draft.contentType || state.draft.media?.type || '文本';
-    const type = contentTypes[format] || format;
-    const types = type === '文本' ? [type] : [type, '文本'];
-    const scope = scopes.find(value => items.some(item => item.scope === value && item.type === type)) || scopes[0] || '';
-    state.picker = { items, scopes, scope, types, type, group: '', groupQuery: '', titleQuery: '', page: 1, selected: '' };
+    const preferred = contentTypes[format] || format;
+    const type = types.includes(preferred) ? preferred : '全部';
+    const scope = scopes.find(value => items.some(item => item.scope === value)) || scopes[0] || '';
+    state.picker = { items, scopes, scope, type, group: '', titleQuery: '', page: 1, selected: '' };
     h.render('[name="pickerTitleQuery"]');
   }
 
@@ -28,16 +29,20 @@
   }
 
   function groups(picker, escape) {
-    const names = [...new Set(picker.items.filter(item => item.scope === picker.scope && item.type === picker.type)
+    const names = [...new Set(picker.items.filter(item => item.scope === picker.scope)
       .map(item => item.group).filter(Boolean))];
-    const list = names.filter(name => match(name, picker.groupQuery));
     return choice('group', '', '全部分组', !picker.group, escape) +
-      list.map(name => choice('group', name, name, picker.group === name, escape)).join('') +
-      (!list.length && picker.groupQuery.trim() ? '<p class="mom-library-muted">没有匹配的分组</p>' : '');
+      names.map(name => choice('group', name, name, picker.group === name, escape)).join('');
+  }
+
+  function typeCount(picker, type) {
+    return picker.items.filter(item => item.scope === picker.scope && (!picker.group || item.group === picker.group) &&
+      (type === '全部' || item.type === type)).length;
   }
 
   function results(picker, h) {
-    const list = picker.items.filter(item => item.scope === picker.scope && item.type === picker.type &&
+    const list = picker.items.filter(item => item.scope === picker.scope &&
+      (picker.type === '全部' || item.type === picker.type) &&
       (!picker.group || item.group === picker.group) && match(item.name, picker.titleQuery));
     const pages = Math.max(1, Math.ceil(list.length / pageSize));
     const page = Math.min(picker.page, pages);
@@ -65,11 +70,13 @@
       '<div class="mom-library-heading"><h2 id="mom-library-title">选择素材</h2>' + h.button('×', 'picker-cancel', 'text', 'aria-label="关闭素材选择"') + '</div>' +
       '<div class="mom-library-layout"><aside class="mom-library-side"><nav aria-label="素材范围" class="mom-library-tabs">' +
       picker.scopes.map(scope => choice('scope', scope, scope, scope === picker.scope, h.escape)).join('') + '</nav>' +
-      '<div class="mom-library-group-search"><input type="search" name="pickerGroupQuery" placeholder="搜索分组名称" aria-label="搜索分组名称" value="' +
-      h.escape(picker.groupQuery) + '"></div><div class="mom-library-groups" data-picker-groups>' + groups(picker, h.escape) + '</div></aside>' +
-      '<div class="mom-library-main"><div class="mom-library-tools"><div class="mom-library-tabs" aria-label="素材类型">' +
-      picker.types.map(type => choice('type', type, type, type === picker.type, h.escape)).join('') + '</div>' +
-      '<input type="search" name="pickerTitleQuery" placeholder="搜索素材标题" aria-label="搜索素材标题" value="' + h.escape(picker.titleQuery) + '"></div>' +
+      '<div class="mom-library-groups" data-picker-groups>' + groups(picker, h.escape) + '</div></aside>' +
+      '<div class="mom-library-main"><div class="mom-library-tools"><div class="mom-library-tabs mom-library-types" aria-label="素材类型">' +
+      types.map(type => '<button type="button" class="mom-library-choice" data-moments-action="picker-type" data-value="' +
+        h.escape(type) + '" aria-pressed="' + (type === picker.type) + '">' + h.escape(type) +
+        '<span class="mom-library-count">' + typeCount(picker, type) + '</span></button>').join('') + '</div></div>' +
+      '<div class="mom-library-search"><input type="search" name="pickerTitleQuery" placeholder="搜索素材标题" aria-label="搜索素材标题" value="' +
+      h.escape(picker.titleQuery) + '"></div>' +
       '<div class="mom-library-results" data-picker-results>' + results(picker, h) + '</div></div></div>' +
       '<footer class="mom-library-footer"><span data-picker-count aria-live="polite">已选 ' + (picker.selected ? 1 : 0) + ' 个素材</span>' +
       '<span class="mom-library-error" data-picker-error role="alert"></span>' + h.button('取消', 'picker-cancel') +
@@ -130,8 +137,8 @@
         return true;
       }
       case 'picker-group': p.group = value; break;
-      case 'picker-scope': p.scope = value; p.group = ''; p.groupQuery = ''; break;
-      case 'picker-type': p.type = value; p.group = ''; break;
+      case 'picker-scope': p.scope = value; p.group = ''; break;
+      case 'picker-type': p.type = value; break;
       default: return false;
     }
     p.page = 1;
@@ -143,13 +150,10 @@
   function input(event, state, h) {
     if (!state.picker) return false;
     if (event.target.name === 'pickerSelection') { setSelected(state, event.target.value); return true; }
-    const field = { pickerTitleQuery: 'titleQuery', pickerGroupQuery: 'groupQuery' }[event.target.name];
-    if (!field) return false;
-    state.picker[field] = event.target.value;
-    if (field === 'titleQuery') {
-      state.picker.page = 1;
-      setSelected(state, '');
-    }
+    if (event.target.name !== 'pickerTitleQuery') return false;
+    state.picker.titleQuery = event.target.value;
+    state.picker.page = 1;
+    setSelected(state, '');
     refresh(state, h);
     return true;
   }
