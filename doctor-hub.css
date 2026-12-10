@@ -805,3 +805,13 @@ body[data-page="patients"] {
   .workbench-banner h2 { font-size: 24px; }
   .workbench-robot { width: 132px; }
 }
+
+/* New-version workbench: one continuous gradient behind the banner and the
+   search surface, so there is no seam where the two blocks meet. */
+html.is-no-ai .directory {
+  min-height: 100%;
+  background: linear-gradient(180deg, #dcebff 0%, #e5f1fe 30%, #eff6fd 62%, var(--directory-canvas) 100%);
+}
+html.is-no-ai .directory-intro,
+html.is-no-ai .directory-surface,
+html.is-no-ai .directory-results { background: transparent; }

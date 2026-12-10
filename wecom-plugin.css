@@ -500,3 +500,13 @@
 .preview-version button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; color: #5a728a; font-size: 13px; cursor: pointer; }
 .preview-version button[aria-pressed="true"] { background: #fff; color: #176bd8; font-weight: 600; box-shadow: 0 1px 3px rgba(23, 54, 92, .16); }
 @media (max-width: 600px) { .preview-version { display: none; } }
+
+/* New-version workbench: let the phone shell carry one gradient from the
+   status bar through the header into the embedded workbench background. */
+html.plugin-no-ai .phone-screen:has(> #plugin-pages:not([hidden]) > iframe[data-wc-frame="doctor-hub"][src*="/doctor-hub.html?"]) {
+  background: linear-gradient(180deg, #b9d1f3 0, #c9ddfa 46px, #d7e8fe 76px, #dcebff 100%);
+}
+html.plugin-no-ai .phone-screen:has(> #plugin-pages:not([hidden]) > iframe[data-wc-frame="doctor-hub"][src*="/doctor-hub.html?"]) .phone-status,
+html.plugin-no-ai .phone-screen:has(> #plugin-pages:not([hidden]) > iframe[data-wc-frame="doctor-hub"][src*="/doctor-hub.html?"]) .wc-header {
+  background: transparent;
+}

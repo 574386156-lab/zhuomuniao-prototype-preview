@@ -31,6 +31,7 @@
     if(savedPluginVersion==='current'||savedPluginVersion==='no-ai')pluginVersion=savedPluginVersion;
   }catch(error){}
   function applyPreviewVersion(){
+    document.documentElement.classList.toggle('plugin-no-ai',pluginVersion==='no-ai');
     Array.prototype.forEach.call(document.querySelectorAll('[data-plugin-version]'),function(button){
       button.setAttribute('aria-pressed',String(button.getAttribute('data-plugin-version')===pluginVersion));
     });
