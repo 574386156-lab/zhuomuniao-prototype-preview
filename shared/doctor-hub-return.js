@@ -85,7 +85,7 @@
     nav.setAttribute('aria-label', '工作台导航');
     var link = document.createElement('a');
     link.href = source ? source.href : hub.href;
-    link.textContent = assistant ? '‹ 返回功能助手' : '‹ 返回医生工作台';
+    link.textContent = assistant ? '‹ 返回功能助手' : '‹ 返回工作台';
     link.addEventListener('click', back);
     nav.appendChild(link);
     document.documentElement.classList.add('has-doctor-hub-return');

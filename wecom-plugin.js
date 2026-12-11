@@ -139,7 +139,7 @@
     var backControl='<span aria-hidden="true"></span>';
     if(parent){
       var toTodos=parent.split('?')[0]==='#todos';
-      var label=directoryBack?'医生工作台':toTodos?'我的待办':isAssistantHub(parent)?'功能助手':'功能目录';
+      var label=directoryBack?'工作台':toTodos?'我的待办':isAssistantHub(parent)?'功能助手':'功能目录';
       var action=directoryBack?' data-wc-hub-directory':back==='todos'?' data-wc-action="todos-back"':'';
       backControl='<nav class="wc-app-nav" aria-label="应用内导航"><a class="wc-app-back" href="'+esc(parent)+'"'+action+' aria-label="返回'+label+'">'+closeIcon+'</a></nav>';
     }else if(back){
@@ -247,7 +247,7 @@
     ['pid','groupId','patient','patientId','patientName','patientScoped','scene'].forEach(function(key){entry.searchParams.delete(key);});
     entry.hash=doctorHubHash(null);
     var href=entry.search===location.search?entry.hash:entry.href;
-    app.innerHTML=header('工作台',null)+'<section class="wc-workbench" aria-label="工作台应用"><a class="wc-workbench-app" href="'+esc(href)+'"><span class="wc-workbench-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="14" rx="3"/><path d="M9 6V4h6v2m-3 4v6m-3-3h6"/></svg></span><span>医生工作台</span></a></section>'+primaryNav('workbench');
+    app.innerHTML=header('工作台',null)+'<section class="wc-workbench" aria-label="工作台应用"><a class="wc-workbench-app" href="'+esc(href)+'"><span class="wc-workbench-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="14" rx="3"/><path d="M9 6V4h6v2m-3 4v6m-3-3h6"/></svg></span><span>工作台</span></a></section>'+primaryNav('workbench');
     syncTitle('工作台');
   }
   function showMessages(){
@@ -408,7 +408,7 @@
   function showChat(){
     currentPage='';pageHost.hidden=true;if(phoneScreen)phoneScreen.classList.remove('wc-source-patient');
     if(!current){showMessages();return;}
-    app.innerHTML=header(current.name,'messages')+'<section class="wc-thread" aria-label="与'+esc(current.name)+'的1v1对话"><time>09:18</time>'+current.messages.map(function(message){return '<article class="wc-message'+(message.self?' is-self':'')+'"><span class="wc-avatar" aria-hidden="true">'+(message.self?'我':esc(current.name[0]))+'</span><p class="wc-bubble">'+esc(message.text)+'</p></article>';}).join('')+'</section><nav class="wc-plugin-nav" aria-label="会话快捷入口"><a class="wc-hub-entry" data-wc-hub-entry href="'+esc(doctorHubHash(current.patientId))+'"><i class="wc-entry-icon wc-entry-icon--handoff" aria-hidden="true">✚</i><span>医生工作台</span></a><button type="button" data-wc-action="todos"><i class="wc-entry-icon wc-entry-icon--todo" aria-hidden="true">✓</i><span>我的待办</span></button><button type="button" data-wc-action="personal-tags"><i class="wc-entry-icon wc-tags-entry" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4h8l10 10-7 7L3 10Z"/><circle cx="7.5" cy="8" r="1"/></svg></i><span>个人标签</span></button>'+availableTabs().map(function(tab){return '<button type="button" data-wc-page="'+tab.id+'">'+'<i class="wc-entry-icon wc-entry-icon--'+({'patient-profile':'archive','ai-summary':'summary','quick-replies':'reply','patient-followups':'followup','patient-handoffs':'handoff'}[tab.builtin||tab.id]||'archive')+'" aria-hidden="true"></i><span>'+esc(tab.name)+'</span></button>';}).join('')+'</nav><form class="wc-composer"><textarea maxlength="500" rows="1" aria-label="消息内容" placeholder="输入消息">'+esc(drafts[current.id]||'')+'</textarea><button type="submit"'+((drafts[current.id]||'').trim()?'':' disabled')+'>发送</button></form><p class="wc-message-feedback" role="status" hidden></p>';
+    app.innerHTML=header(current.name,'messages')+'<section class="wc-thread" aria-label="与'+esc(current.name)+'的1v1对话"><time>09:18</time>'+current.messages.map(function(message){return '<article class="wc-message'+(message.self?' is-self':'')+'"><span class="wc-avatar" aria-hidden="true">'+(message.self?'我':esc(current.name[0]))+'</span><p class="wc-bubble">'+esc(message.text)+'</p></article>';}).join('')+'</section><nav class="wc-plugin-nav" aria-label="会话快捷入口"><a class="wc-hub-entry" data-wc-hub-entry href="'+esc(doctorHubHash(current.patientId))+'"><i class="wc-entry-icon wc-entry-icon--handoff" aria-hidden="true">✚</i><span>工作台</span></a><button type="button" data-wc-action="todos"><i class="wc-entry-icon wc-entry-icon--todo" aria-hidden="true">✓</i><span>我的待办</span></button><button type="button" data-wc-action="personal-tags"><i class="wc-entry-icon wc-tags-entry" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4h8l10 10-7 7L3 10Z"/><circle cx="7.5" cy="8" r="1"/></svg></i><span>个人标签</span></button>'+availableTabs().map(function(tab){return '<button type="button" data-wc-page="'+tab.id+'">'+'<i class="wc-entry-icon wc-entry-icon--'+({'patient-profile':'archive','ai-summary':'summary','quick-replies':'reply','patient-followups':'followup','patient-handoffs':'handoff'}[tab.builtin||tab.id]||'archive')+'" aria-hidden="true"></i><span>'+esc(tab.name)+'</span></button>';}).join('')+'</nav><form class="wc-composer"><textarea maxlength="500" rows="1" aria-label="消息内容" placeholder="输入消息">'+esc(drafts[current.id]||'')+'</textarea><button type="submit"'+((drafts[current.id]||'').trim()?'':' disabled')+'>发送</button></form><p class="wc-message-feedback" role="status" hidden></p>';
     if(hubNavigation)app.querySelector('[data-wc-action="personal-tags"]').remove();
     var thread=app.querySelector('.wc-thread');thread.scrollTop=thread.scrollHeight;syncTitle(current.name);
   }
@@ -691,10 +691,10 @@
     if(pid!==null)url.searchParams.set('pid',pid);
     // A fragment flags host navigation without changing the saved conversation key.
     if(assistant&&!nativeHeaderHost)url.hash='host-app-nav';
-    app.innerHTML=header(assistant?'AI 助手':'医生工作台',current?'chat':pid===null?'workbench':'messages',
+    app.innerHTML=header(assistant?'AI 助手':'工作台',current?'chat':pid===null?'workbench':'messages',
       assistant?{directoryBack:doctorHubHash(pid)}:undefined);
     hubFrame('doctor-hub',(assistant?'功能助手':'功能目录')+(patient?' · '+patient.name:''),url);
-    syncTitle(assistant?'AI 助手':'医生工作台');
+    syncTitle(assistant?'AI 助手':'工作台');
   }
   function showHubPatientPicker(params){
     var assistant=params.get('hubView')==='assistant';
