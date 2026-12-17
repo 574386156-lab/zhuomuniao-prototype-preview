@@ -27,7 +27,7 @@
           { label: "注册管理", icon: "fa-user-plus", children: [{ label: "患者注册场景码配置", route: "patient-scenes" }] },
           { label: "患者管理", icon: "fa-hospital-user", children: [{ label: "患者档案", route: "patient-archives" }, { label: "标签管理", route: "tag-management" }] },
           { label: "会话管理", icon: "fa-comment-dots", children: [{ label: "聚合聊天", route: "aggregate-chat", openInNewWindow: true }, { label: "成员分配与接待管理", route: "member-assignment" }] },
-          { label: "运营管理", icon: "fa-chart-column", children: [{ label: "素材管理", route: "materials" }, { label: "消息触达", route: "message-tasks" }, { label: "朋友圈触达", route: "moments" }, { label: "随访规则", route: "followup-rules" }, { label: "患者列表", route: "ops-patients" }] },
+          { label: "运营管理", icon: "fa-chart-column", children: [{ label: "素材管理", route: "materials" }, { label: "消息触达", route: "message-tasks" }, { label: "朋友圈触达", route: "moments" }, { label: "随访规则", route: "followup-rules" }, { label: "患者列表", route: "ops-patients" }, { label: "商品订单明细", route: "mall-orders" }, { label: "商品销售统计", route: "mall-sales" }] },
           { label: "Bot 管理", icon: "fa-robot", children: [{ label: "Bot 配置", route: "bot-config" }, { label: "智能体管理", route: "agent-admin", external: true }, { label: "智能体工作台（先不做）", route: "agent-management" }] }
         ];
         var TYPE_ICONS = {
@@ -4737,7 +4737,7 @@
           var definitions = {
             "患者管理": MENU.find(function (group) { return group.label === "患者管理"; }).children,
             "会话管理": [{ label: "聚合聊天", route: "aggregate-chat", openInNewWindow: true }, { label: "成员分配与接待管理", route: "member-assignment" }],
-            "运营管理": [{ label: "素材管理", route: "materials" }, { label: "消息触达", route: "message-tasks" }, { label: "朋友圈触达", route: "moments" }]
+            "运营管理": [{ label: "素材管理", route: "materials" }, { label: "消息触达", route: "message-tasks" }, { label: "朋友圈触达", route: "moments" }, { label: "商品订单明细", route: "mall-orders" }, { label: "商品销售统计", route: "mall-sales" }]
           };
           sidebar.querySelectorAll(".nav-group").forEach(function (group) {
             var buttonNode = group.querySelector(":scope > .nav-item");
@@ -4746,7 +4746,8 @@
             if (!definitions[label] || group.querySelector(".v3-native-subnav")) return;
             var subnav = document.createElement("div");
             subnav.className = "subnav v3-native-subnav";
-            subnav.hidden = true;
+            var subnavActive = definitions[label].some(function (child) { return child.route === currentRoute(); });
+            subnav.hidden = !subnavActive;
             definitions[label].forEach(function (child) {
               var childButton = document.createElement(child.openInNewWindow || child.href ? "a" : "button");
               childButton.textContent = child.label;
@@ -4768,7 +4769,7 @@
               subnav.appendChild(childButton);
             });
             group.appendChild(subnav);
-            buttonNode.setAttribute("aria-expanded", "false");
+            buttonNode.setAttribute("aria-expanded", subnavActive ? "true" : "false");
           });
         }
 

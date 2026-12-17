@@ -1381,14 +1381,15 @@
 <section id="patient-miniapp-version" data-prototype-version="v2.0" data-prototype-version-label="v2.0 患者小程序">
   <div class="patient-miniapp-scenarios">
     <label for="patient-miniapp-scene">演示场景</label>
-    <select id="patient-miniapp-scene">
+    <select id="patient-miniapp-scene" autocomplete="off">
       <option value="single-service">加入单个服务</option>
-      <option value="multi-service">加入多个服务</option>
+      <option value="multi-service" selected>加入多个服务</option>
       <option value="unlogged">未登录 / 未加入服务</option>
     </select>
   </div>
   <div id="patient-miniapp-preview"></div>
 </section>
+
 
 <section id="patient-medication-version" data-prototype-version="v1.9" data-prototype-version-label="v1.9 用药计划" hidden>
   <div class="patient-miniapp-scenarios">
@@ -1468,22 +1469,291 @@
   }
   const originalBase = 'https://prototype-center-2d7e41.gitlab.io/versions/patient-miniapp-upgrade/prototypes/';
   const knownScenes = Array.from(scenePicker.options, option => option.value);
-  scenePicker.value = requestedScene === 'unjoined' ? 'unlogged'
-    : knownScenes.includes(requestedScene) ? requestedScene : 'single-service';
+  const defaultMiniScene = requestedScene === 'unjoined' ? 'unlogged'
+    : knownScenes.includes(requestedScene) ? requestedScene : 'multi-service';
+  scenePicker.value = defaultMiniScene;
 
   function originalScreen() {
     const scene = scenePicker.value;
-    const path = scene === 'unlogged' ? 'unjoined/screen.html?v=20261127-7'
-      : scene === 'multi-service' ? 'multi-service/screen.html?v=20261127-multi-60'
-      : 'multi-service/screen.html?scenario=weight&v=20261127-single-37';
-    const url = new URL(path, originalBase);
     const page = params.get('page');
     if (scene !== 'unlogged') {
-      if (page === 'medications') url.hash = scene === 'single-service' ? 'meds/weight' : 'medications';
-      else if (page === 'mine' || page === 'records') url.hash = page;
-      else if (page === 'followup') url.hash = 'follow-up';
+      const localUrl = new URL('./patient-miniapp-v2-screen.html', location.href);
+      if (scene === 'single-service') localUrl.searchParams.set('scenario', 'weight');
+      if (page === 'medications') localUrl.hash = scene === 'single-service' ? 'meds/weight' : 'medications';
+      else if (page === 'mine' || page === 'records') localUrl.hash = page;
+      else if (page === 'followup') localUrl.hash = 'follow-up';
+      return localUrl;
     }
+    const path = 'unjoined/screen.html?v=20261127-7';
+    const url = new URL(path, originalBase);
     return url;
+  }
+
+  const wechatConversations = () => [
+    {
+      id: 'main', name: '卓睦鸟患管助手', subtitle: '用药服务入口 · S-RX', avatar: '卓',
+      preview: '⏰ 用药提醒：18:30 请按时服用奥利司他胶囊等 3 种药', time: '下午 6:30', unread: 25,
+      channel: 'S-RX', reminderTime: '18:30', cardSubtitle: '3 种药 · 18:30 待服用',
+      reminderText: '⏰ 用药提醒：现在是 18:30，请按时服用【奥利司他胶囊】等 3 种药，服药后记得打卡记录。'
+    },
+    {
+      id: 'sugar', name: '糖脂减重助手', subtitle: '糖脂内部测试_随访版 · S-TZ', avatar: '糖',
+      preview: '⏰ 用药提醒：18:30 请服用奥利司他胶囊等 2 种药', time: '下午 6:30', unread: 3,
+      channel: 'S-TZ', reminderTime: '18:30', cardSubtitle: '2 种药 · 18:30 待服用',
+      reminderText: '⏰ 用药提醒：现在是 18:30，请按时服用【奥利司他胶囊】【盐酸二甲双胍片 0.5g】，服药后记得打卡记录。'
+    },
+    {
+      id: 'lung', name: '肺癌随访助手', subtitle: '肺癌随访版本_内测 · S-FA', avatar: '肺',
+      preview: '⏰ 用药提醒：18:30 请服用盐酸氨溴索片 30mg', time: '下午 6:30', unread: 1,
+      channel: 'S-FA', reminderTime: '18:30', cardSubtitle: '1 种药 · 18:30 待服用',
+      reminderText: '⏰ 用药提醒：现在是 18:30，请按时服用【盐酸氨溴索片 30mg】，服药后记得打卡记录。'
+    },
+    {
+      id: 'chronic', name: '慢病管理助手', subtitle: '乙端首诊场景 · S-YD', avatar: '慢',
+      preview: '⏰ 用药提醒：21:00 请服用阿托伐他汀钙片 20mg', time: '晚上 8:45', unread: 2,
+      channel: 'S-YD', reminderTime: '21:00', cardSubtitle: '1 种药 · 21:00 待服用',
+      reminderText: '⏰ 用药提醒：现在是 21:00，请按时服用【阿托伐他汀钙片 20mg】，服药后记得打卡记录。'
+    }
+  ];
+
+  function wechatAssistantChatHtml(conv) {
+    return `<time class="v2-wx-time">${escapeWechatText(conv.time)}</time>
+      <div class="v2-wx-row">
+        <span class="v2-wx-avatar">${escapeWechatText(conv.avatar)}</span>
+        <div class="v2-wx-bubble">
+          <p>${escapeWechatText(conv.reminderText)}</p>
+          <button type="button" class="v2-wx-card v2-wx-buy-card v2-wx-checkin-card" data-v2-wx-checkin data-wx-time="${escapeWechatText(conv.reminderTime)}" data-wx-channel="${escapeWechatText(conv.channel)}">
+            <span class="v2-wx-buy-main">
+              <span class="v2-wx-buy-icon" aria-hidden="true">药</span>
+              <span class="v2-wx-buy-copy"><strong>记录用药打卡</strong><small>${escapeWechatText(conv.cardSubtitle)}</small></span>
+            </span>
+            <span class="v2-wx-buy-arrow" aria-hidden="true">›</span>
+          </button>
+        </div>
+      </div>`;
+  }
+
+  function renderWechatConversationList(dialog) {
+    const list = dialog.querySelector('[data-v2-wx-conv-list]');
+    if (!list) return;
+    const activeId = dialog.dataset.conv || 'main';
+    list.innerHTML = wechatConversations().map(conv => `<button type="button" class="v2-wx-conv${conv.id === activeId ? ' is-active' : ''}" data-v2-wx-conv="${escapeWechatText(conv.id)}">
+      <span class="v2-wx-conv-avatar">${escapeWechatText(conv.avatar)}</span>
+      <span class="v2-wx-conv-main">
+        <span class="v2-wx-conv-top"><strong>${escapeWechatText(conv.name)}</strong><time>${escapeWechatText(conv.time)}</time></span>
+        <span class="v2-wx-conv-bottom"><small>${escapeWechatText(conv.preview)}</small>${conv.unread ? `<em>${conv.unread}</em>` : ''}</span>
+        <span class="v2-wx-conv-channel">${escapeWechatText(conv.subtitle)}</span>
+      </span>
+    </button>`).join('');
+  }
+
+  function showWechatConversationList(dialog) {
+    dialog.dataset.view = 'list';
+    dialog.querySelector('[data-v2-wx-conversations]').hidden = false;
+    dialog.querySelectorAll('[data-v2-wx-main-chat], [data-v2-wx-alt-chat], .v2-wx-nav, .v2-wx-inputbar').forEach(node => { node.hidden = true; });
+    renderWechatConversationList(dialog);
+  }
+
+  function showWechatConversation(dialog, id) {
+    const conv = wechatConversations().find(item => item.id === id) || wechatConversations()[0];
+    dialog.dataset.view = 'chat';
+    dialog.dataset.conv = conv.id;
+    dialog.querySelector('[data-v2-wx-conversations]').hidden = true;
+    dialog.querySelector('.v2-wx-nav').hidden = false;
+    dialog.querySelector('.v2-wx-inputbar').hidden = false;
+    const title = dialog.querySelector('.v2-wx-title strong');
+    const subtitle = dialog.querySelector('.v2-wx-title span');
+    if (title) title.textContent = conv.name;
+    if (subtitle) subtitle.textContent = conv.subtitle;
+    const mainChat = dialog.querySelector('[data-v2-wx-main-chat]');
+    const altChat = dialog.querySelector('[data-v2-wx-alt-chat]');
+    if (conv.id === 'main') {
+      mainChat.hidden = false;
+      altChat.hidden = true;
+      requestAnimationFrame(() => { mainChat.scrollTop = mainChat.scrollHeight; });
+    } else {
+      mainChat.hidden = true;
+      altChat.hidden = false;
+      altChat.innerHTML = wechatAssistantChatHtml(conv);
+      requestAnimationFrame(() => { altChat.scrollTop = altChat.scrollHeight; });
+    }
+  }
+
+  function ensureWechatDialog(screen) {
+    let dialog = screen.querySelector('.v2-wechat-dialog');
+    if (dialog) return dialog;
+    dialog = document.createElement('section');
+    dialog.className = 'v2-wechat-dialog';
+    dialog.hidden = true;
+    dialog.dataset.view = 'chat';
+    dialog.dataset.conv = 'main';
+    dialog.setAttribute('aria-label', '微信对话框');
+    dialog.innerHTML = `
+      <div class="v2-wx-status">
+        <span data-v2-wx-time>17:12</span>
+        <svg width="60" height="14" viewBox="0 0 60 14" fill="currentColor" aria-hidden="true">
+          <path d="M0 9h2.5v4H0zm4-2h2.5v6H4zm4-2h2.5v8H8zm4-3h2.5v11H12z"/>
+          <path d="M18 5.5a10 10 0 0 1 13 0m-11 2.7a7 7 0 0 1 9 0m-7 2.1a4 4 0 0 1 5 0" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round"/>
+          <circle cx="24.5" cy="12.3" r="1"/>
+          <rect x="34.5" y="3.4" width="23" height="9" rx="2" stroke="currentColor" fill="none"/>
+          <rect x="36" y="4.9" width="19.9" height="6" rx="1"/>
+          <path d="M59 6h1v4h-1z"/>
+        </svg>
+      </div>
+      <header class="v2-wx-nav">
+        <button type="button" class="v2-wx-back" aria-label="返回微信列表"><span class="v2-wx-back-icon">‹</span><span class="v2-wx-unread">25</span></button>
+        <div class="v2-wx-title"><strong>卓睦鸟患管助手</strong><span>用药服务入口 · S-RX</span></div>
+        <button type="button" class="v2-wx-more" aria-label="更多"><i></i><i></i><i></i></button>
+      </header>
+      <div class="v2-wx-chat" data-v2-wx-main-chat>
+        <time class="v2-wx-time">下午 5:00</time>
+        <div class="v2-wx-row">
+          <span class="v2-wx-avatar">卓</span>
+          <div class="v2-wx-bubble">
+            <div data-v2-plan-message></div>
+            <button type="button" class="v2-wx-card" data-v2-wx-open><strong>确认/调整用药计划</strong><small>卓睦鸟患管助手</small></button>
+          </div>
+        </div>
+        <time class="v2-wx-time">下午 5:01</time>
+        <div class="v2-wx-row v2-wx-row-repurchase">
+          <span class="v2-wx-avatar">卓</span>
+          <div class="v2-wx-bubble">
+            <p>您好，您的【药品A】余量不足7天，为保障疗效，请点击下方链接及时购药续方。</p>
+            <button type="button" class="v2-wx-card v2-wx-buy-card" data-v2-wx-buy>
+              <span class="v2-wx-buy-main">
+                <span class="v2-wx-buy-icon" aria-hidden="true">药</span>
+                <span class="v2-wx-buy-copy"><strong>购药续方</strong><small>药品A · 余量不足 7 天</small></span>
+              </span>
+              <span class="v2-wx-buy-arrow" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </div>
+        <time class="v2-wx-time">下午 6:30</time>
+        <div class="v2-wx-row v2-wx-row-medication-reminder">
+          <span class="v2-wx-avatar">卓</span>
+          <div class="v2-wx-bubble">
+            <p>⏰ 用药提醒：现在是 18:30，请按时服用【奥利司他胶囊】等 3 种药，服药后记得打卡记录。</p>
+            <button type="button" class="v2-wx-card v2-wx-buy-card v2-wx-checkin-card" data-v2-wx-checkin data-wx-time="18:30" data-wx-channel="S-RX">
+              <span class="v2-wx-buy-main">
+                <span class="v2-wx-buy-icon" aria-hidden="true">药</span>
+                <span class="v2-wx-buy-copy"><strong>记录用药打卡</strong><small>3 种药 · 18:30 待服用</small></span>
+              </span>
+              <span class="v2-wx-buy-arrow" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="v2-wx-chat v2-wx-chat-alt" data-v2-wx-alt-chat hidden></div>
+      <footer class="v2-wx-inputbar">
+        <span class="v2-wx-glyph" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10v4h3l4 3V7L8 10H5z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/></svg></span>
+        <span class="v2-wx-input">可按住 转文字</span>
+        <span class="v2-wx-glyph" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14a4.3 4.3 0 0 0 7 0"/><circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r="1" fill="currentColor" stroke="none"/></svg></span>
+        <span class="v2-wx-glyph v2-wx-plus" aria-hidden="true">+</span>
+      </footer>
+      <section class="v2-wx-conversation-list" data-v2-wx-conversations hidden>
+        <header class="v2-wx-list-head"><h2>微信</h2><span class="v2-wx-list-plus" aria-hidden="true">＋</span></header>
+        <div class="v2-wx-conv-list" data-v2-wx-conv-list></div>
+        <nav class="v2-wx-list-tabs" aria-label="微信导航"><span class="is-active">微信</span><span>通讯录</span><span>发现</span><span>我</span></nav>
+      </section>
+      <div class="v2-wx-home" aria-hidden="true"></div>`;
+    screen.appendChild(dialog);
+    dialog.querySelector('.v2-wx-back')?.addEventListener('click', () => showWechatConversationList(dialog));
+    dialog.querySelector('[data-v2-wx-conv-list]')?.addEventListener('click', event => {
+      const row = event.target.closest('[data-v2-wx-conv]');
+      if (row) showWechatConversation(dialog, row.dataset.v2WxConv);
+    });
+    dialog.querySelector('[data-v2-wx-open]')?.addEventListener('click', () => {
+      dialog.hidden = true;
+      const frame = miniPreview.querySelector('iframe');
+      const target = location.protocol === 'file:' ? '*' : location.origin;
+      frame?.contentWindow?.postMessage({type: 'patient-miniapp:v2-open-plan'}, target);
+    });
+    dialog.querySelector('[data-v2-wx-buy]')?.addEventListener('click', () => {
+      dialog.hidden = true;
+      const frame = miniPreview.querySelector('iframe');
+      const target = location.protocol === 'file:' ? '*' : location.origin;
+      frame?.contentWindow?.postMessage({type: 'patient-miniapp:v2-open-replenish'}, target);
+    });
+    dialog.addEventListener('click', event => {
+      const checkin = event.target.closest('[data-v2-wx-checkin]');
+      if (!checkin) return;
+      dialog.hidden = true;
+      const frame = miniPreview.querySelector('iframe');
+      const target = location.protocol === 'file:' ? '*' : location.origin;
+      frame?.contentWindow?.postMessage({
+        type: 'patient-miniapp:v2-open-checkin',
+        time: checkin.dataset.wxTime || '18:30',
+        channel: checkin.dataset.wxChannel || 'S-RX'
+      }, target);
+    });
+    return dialog;
+  }
+
+  function escapeWechatText(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[ch]);
+  }
+
+  function renderWechatPlanMessage(dialog, plan) {
+    const box = dialog.querySelector('[data-v2-plan-message]');
+    if (!box) return;
+    const fallback = {
+      name: '奥利司他胶囊', frequency: '每日 1 次', dose: '1', unit: '粒', meal: '餐后',
+      times: '08:30', start: '2026-10-01', end: '2026-12-31'
+    };
+    const payload = plan && (plan.name || plan.items?.length) ? plan : {...fallback, count: 1, items: [fallback], slotCount: 1};
+    const items = Array.isArray(payload.items) && payload.items.length ? payload.items : [payload];
+    if (items.length > 1) {
+      const names = items.map(item => item.displayName || item.name).filter(Boolean);
+      const shown = names.slice(0, 2).join('、');
+      const count = payload.count || items.length;
+      const drugText = names.length > 2 ? `${shown}等共 ${count} 种` : `${shown}共 ${count} 种`;
+      const slotCount = payload.slotCount ?? new Set(items.flatMap(item =>
+        String(item.times || '').split(/\s*\/\s*/).filter(Boolean))).size;
+      box.innerHTML = `<p class="v2-wx-plan-title">您的综合用药提醒计划草稿已生成</p>
+        <p>👋 亲爱的用户您好！检测到您的药品包裹已签收。</p>
+        <p>我们已根据本次包裹关联的多个药品，为您整理了每日服药时刻表草稿。</p>
+        <p>🔹 包含药品：${escapeWechatText(drugText)}</p>
+        <p>🔹 提醒频次：全天共 ${escapeWechatText(slotCount)} 个提醒时段</p>
+        <p>👉 请点击下方卡片进入新建用药计划页面，核对草稿并确认提交后才会正式生成用药计划。</p>`;
+      return;
+    }
+    const data = items[0] || fallback;
+    const frequency = String(data.frequency || '').replace(/\s+/g, '');
+    const mealRaw = String(data.meal || '');
+    const meal = mealRaw === '与进餐无关' ? '与进餐无关' : mealRaw ? mealRaw + '服用' : '';
+    const period = data.end ? data.start + ' 至 ' + data.end : data.start + ' 起长期';
+    box.innerHTML = `<p>👋 亲爱的用户您好！</p>
+      <p>这边看到您已签收处方药品「${escapeWechatText(data.name)}」，已根据处方信息为您整理了用药提醒计划草稿：</p>
+      <p>🔹 服药方式：${escapeWechatText(frequency)}，每次${escapeWechatText(data.dose)}${escapeWechatText(data.unit)}，${escapeWechatText(meal)}</p>
+      <p>🔹 提醒时段：${escapeWechatText(data.times)}</p>
+      <p>🔹 执行周期：${escapeWechatText(period)}</p>
+      <p>👉 请核对草稿内容并点击下方卡片，在新建用药计划页面确认提交后才会正式生效。</p>
+      <p>祝您早日康复😊</p>`;
+  }
+
+  function updateWechatClock(dialog) {
+    const clock = dialog.querySelector('[data-v2-wx-time]');
+    if (!clock) return;
+    const now = new Date();
+    clock.textContent = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  }
+
+  function showWechatDialog(plan) {
+    const screen = miniPreview.querySelector('.medication-phone-screen');
+    if (!screen) return;
+    const dialog = ensureWechatDialog(screen);
+    updateWechatClock(dialog);
+    showWechatConversation(dialog, 'main');
+    renderWechatPlanMessage(dialog, plan);
+    dialog.hidden = false;
+    const chat = dialog.querySelector('[data-v2-wx-main-chat]');
+    if (chat) chat.scrollTop = chat.scrollHeight;
+  }
+
+  function hideWechatDialog() {
+    miniPreview.querySelectorAll('.v2-wechat-dialog').forEach(dialog => { dialog.hidden = true; });
   }
 
   function openMiniapp() {
@@ -1498,8 +1768,23 @@
   }
 
   scenePicker.addEventListener('change', () => {
+    hideWechatDialog();
     const frame = miniPreview.querySelector('iframe');
     if (frame) frame.src = originalScreen().href;
+  });
+  function enforceDefaultMiniScene() {
+    if (scenePicker.value === defaultMiniScene) return;
+    scenePicker.value = defaultMiniScene;
+    hideWechatDialog();
+    const frame = miniPreview.querySelector('iframe');
+    if (frame) frame.src = originalScreen().href;
+  }
+  requestAnimationFrame(enforceDefaultMiniScene);
+  window.addEventListener('load', () => setTimeout(enforceDefaultMiniScene, 0));
+  window.addEventListener('pageshow', event => { if (event.persisted) enforceDefaultMiniScene(); });
+  window.addEventListener('message', event => {
+    if (event.data?.type !== 'patient-miniapp:v2-close') return;
+    showWechatDialog(event.data.plan);
   });
 
   function patientPlanUrl() {
@@ -1617,5 +1902,188 @@
 <script id="patient-upload-script" src="./page-assets/scripts/patient-upload-script.js?v=40f95183ff17"></script>
 <script defer src="./shared/mobile-swipe-back.js?v=9014937dadd7"></script>
 <script defer src="./patient-swipe-back.js"></script>
+<style id="patient-miniapp-wechat-styles">
+  .v2-wechat-dialog {
+    position: absolute;
+    z-index: 5;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: #ededed;
+    color: #111;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .v2-wechat-dialog[hidden] { display: none; }
+  .v2-wx-status {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 22px 4px;
+    font-size: 15px;
+    font-weight: 650;
+    letter-spacing: .2px;
+  }
+  .v2-wx-status svg { display: block; }
+  .v2-wx-nav {
+    display: grid;
+    flex: none;
+    grid-template-columns: 64px minmax(0, 1fr) 64px;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 8px;
+    border-bottom: 1px solid #dcdcdc;
+    background: #ededed;
+  }
+  .v2-wx-back {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    height: 36px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: #111;
+    font: inherit;
+  }
+  .v2-wx-back-icon { margin-top: -3px; font-size: 30px; font-weight: 300; line-height: 1; }
+  .v2-wx-unread {
+    display: grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #d8d8d8;
+    color: #555;
+    font-size: 12px;
+    line-height: 1;
+  }
+  .v2-wx-title { display: grid; justify-items: center; gap: 1px; min-width: 0; }
+  .v2-wx-title strong { font-size: 17px; font-weight: 600; line-height: 23px; }
+  .v2-wx-title span { color: #8a8a8a; font-size: 11px; line-height: 15px; }
+  .v2-wx-more { justify-self: end; display: flex; align-items: center; gap: 3px; height: 36px; padding: 0 10px; border: 0; background: none; font: inherit; }
+  .v2-wx-more i { width: 4px; height: 4px; border-radius: 50%; background: #111; }
+  .v2-wx-chat { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 12px 12px; overscroll-behavior: contain; }
+  .v2-wx-time { display: block; margin: 10px 0 12px; color: #a0a0a0; font-size: 12px; line-height: 18px; text-align: center; }
+  .v2-wx-time:first-child { margin-top: 2px; }
+  .v2-wx-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 14px; }
+  .v2-wx-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    background: linear-gradient(145deg, #2e8ea8, #1a6282);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 650;
+  }
+  .v2-wx-bubble {
+    max-width: 82%;
+    margin: 0;
+    padding: 11px 13px;
+    border-radius: 8px;
+    background: #fff;
+    color: #1f1f1f;
+    font-size: 14px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, .02);
+  }
+  .v2-wx-bubble p { margin: 0; }
+  .v2-wx-bubble p + p { margin-top: 7px; }
+  .v2-wx-bubble .v2-wx-plan-title {
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #ececec;
+    color: #123246;
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 22px;
+  }
+  .v2-wx-card {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+    border: 1px solid #ececec;
+    border-radius: 6px;
+    background: #fafafa;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .v2-wx-card strong { display: block; color: #1f1f1f; font-size: 13px; line-height: 19px; }
+  .v2-wx-card small { display: block; margin-top: 2px; color: #8a8a8a; font-size: 11px; line-height: 16px; }
+  .v2-wx-buy-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px;
+  }
+  .v2-wx-buy-main { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .v2-wx-buy-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: #e8f7f2;
+    color: #0f8a73;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .v2-wx-buy-copy { min-width: 0; }
+  .v2-wx-buy-arrow { flex: none; color: #b4b4b4; font-size: 20px; line-height: 1; }
+  .v2-wx-inputbar { display: flex; flex: none; align-items: center; gap: 8px; padding: 7px 10px; border-top: 1px solid #dcdcdc; background: #f7f7f7; }
+  .v2-wx-input { display: flex; flex: 1; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 6px; background: #fff; color: #b2b2b2; font-size: 13px; }
+  .v2-wx-glyph { display: grid; place-items: center; flex: none; width: 28px; height: 28px; color: #2f2f2f; }
+  .v2-wx-glyph svg { display: block; }
+  .v2-wx-plus { border: 1.6px solid #2f2f2f; border-radius: 50%; font-size: 22px; font-weight: 300; line-height: 1; }
+  .v2-wx-home { flex: none; height: 16px; padding-top: 7px; background: #f7f7f7; }
+  .v2-wx-home::after { display: block; width: 110px; height: 4px; margin: 0 auto; border-radius: 4px; background: #111; content: ""; }
+
+    /* v2 WeChat conversation list and multi-assistant chats */
+    .v2-wechat-dialog [hidden],
+    .v2-wx-nav[hidden],
+    .v2-wx-inputbar[hidden],
+    .v2-wx-chat[hidden],
+    .v2-wx-conversation-list[hidden] { display: none !important; }
+    .v2-wx-nav, .v2-wx-inputbar { position: relative; z-index: 2; }
+    .v2-wx-chat[hidden] { display: none; }
+    .v2-wx-checkin-card { margin-top: 8px; }
+    .v2-wx-conv-channel { display: block; margin-top: 3px; color: #8a9a96; font-size: 10px; line-height: 1.3; }
+    .v2-wx-conversation-list {
+      position: absolute; inset: 44px 0 0 0; background: #f5f6f7;
+      display: flex; flex-direction: column; z-index: 3; overflow: hidden;
+    }
+    .v2-wx-list-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 8px; background: #ededf0; }
+    .v2-wx-list-head h2 { margin: 0; font-size: 17px; font-weight: 600; color: #191919; }
+    .v2-wx-list-plus { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; line-height: 1; color: #191919; }
+    .v2-wx-conv-list { flex: 1 1 auto; overflow-y: auto; background: #fff; }
+    .v2-wx-conv { width: 100%; border: 0; background: #fff; display: flex; align-items: flex-start; gap: 11px; padding: 12px 14px; text-align: left; font: inherit; cursor: pointer; border-bottom: 1px solid #f0f1f2; }
+    .v2-wx-conv:active { background: #f2f3f4; }
+    .v2-wx-conv-avatar { flex: 0 0 42px; width: 42px; height: 42px; border-radius: 7px; background: linear-gradient(145deg, #1aad19, #42c84b); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; }
+    .v2-wx-conv-main { min-width: 0; flex: 1 1 auto; display: block; }
+    .v2-wx-conv-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .v2-wx-conv-top strong { font-size: 15px; font-weight: 500; color: #191919; }
+    .v2-wx-conv-top time { flex: 0 0 auto; color: #b2b2b2; font-size: 11px; }
+    .v2-wx-conv-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 3px; }
+    .v2-wx-conv-bottom small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #999; font-size: 12px; }
+    .v2-wx-conv-bottom em { flex: 0 0 auto; min-width: 17px; height: 17px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #fa5151; color: #fff; font-style: normal; font-size: 10px; line-height: 17px; text-align: center; }
+    .v2-wx-list-tabs { flex: 0 0 54px; display: grid; grid-template-columns: repeat(4, 1fr); background: #f7f7f7; border-top: 1px solid #e5e5e5; padding-bottom: 8px; }
+    .v2-wx-list-tabs span { display: flex; align-items: center; justify-content: center; color: #7a7a7a; font-size: 12px; }
+    .v2-wx-list-tabs span.is-active { color: #07c160; font-weight: 500; }
+
+    /* Hide phone screen scrollbars */
+    .medication-phone-screen, .medication-phone-screen * { scrollbar-width: none; -ms-overflow-style: none; }
+    .medication-phone-screen *::-webkit-scrollbar { width: 0; height: 0; display: none; }
+</style>
   </body>
 </html>

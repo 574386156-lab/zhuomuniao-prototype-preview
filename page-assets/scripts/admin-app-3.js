@@ -26,6 +26,8 @@
         "bot-config": { label: "Bot 配置", parent: "Bot 管理", crumbs: ["首页", "Bot 管理", "Bot 配置"] },
         "bot-detail": { label: "Bot 详情", parent: "Bot 管理", crumbs: ["首页", "Bot 管理", "Bot 配置", "Bot 详情"] },
         "patient-tag": { label: "标签管理", parent: "患者管理", crumbs: ["首页", "患者管理", "标签管理"] },
+        goods: { label: "商品归属管理", parent: "商城管理", crumbs: ["首页", "商城管理", "商品归属管理"] },
+        "mall-orders": { label: "商品订单明细", parent: "商城管理", crumbs: ["首页", "商城管理", "商品订单明细"] },
         "chat-history": { label: "聊天记录", parent: "会话管理", crumbs: ["首页", "会话管理", "聊天记录"] },
         "sidebar-config": { label:"侧边栏配置",parent:"系统管理",crumbs:["首页","系统管理","侧边栏配置"] },
         menu: { label: "菜单管理", parent: "系统管理", crumbs: ["首页", "系统管理", "菜单管理"] }
@@ -45,7 +47,8 @@
           { label: "侧边栏配置", route: "sidebar-config" },
           { label: "权限组管理" },
           { label: "病种管理" }
-        ] }
+        ] },
+        { label: "商城管理", icon: "chart", route: "goods", children: [{ label: "商品归属管理", route: "goods" }, { label: "商品订单明细", route: "mall-orders" }] }
       ];
 
       const tenantsSeed = [
@@ -105,6 +108,10 @@
           { id: "admin-bot", name: "Bot 管理", children: [
             { id: "admin-bot-list", name: "Bot 列表" },
             { id: "admin-knowledge", name: "知识库管理" }
+          ] },
+          { id: "admin-store", name: "商城管理", children: [
+            { id: "admin-store-goods", name: "商品归属管理" },
+            { id: "admin-store-orders", name: "商品订单明细" }
           ] },
           { id: "admin-system", name: "系统管理", children: [
             { id: "admin-account", name: "账号管理" },
@@ -266,6 +273,9 @@
         { id: "patient-root", name: "患者管理", type: "根目录", sort: 3, path: "-", root: true, shown: true, enabled: true },
         { id: "session", name: "会话管理", type: "根目录", sort: 4, path: "-", root: true, shown: true, enabled: true },
         { id: "system", name: "系统管理", type: "根目录", sort: 7, path: "-", root: true, shown: true, enabled: true },
+        { id: "store", name: "商城管理", type: "根目录", sort: 8, path: "-", root: true, shown: true, enabled: true },
+        { id: "goods", name: "商品归属管理", type: "菜单", sort: 1, path: "/store/goods", parent: "store", shown: true, enabled: true },
+        { id: "mall-orders", name: "商品订单明细", type: "菜单", sort: 2, path: "/store/orders", parent: "store", shown: true, enabled: true },
         { id: "account", name: "账号管理", type: "菜单", sort: 1, path: "/system/account", parent: "system", shown: true, enabled: true },
         { id: "role", name: "角色管理", type: "菜单", sort: 2, path: "/system/role", parent: "system", shown: true, enabled: true },
         { id: "menu", name: "菜单管理", type: "菜单", sort: 3, path: "/system/menu", parent: "system", shown: true, enabled: true },
@@ -329,6 +339,83 @@
         { id: "chat-3", doctorId: "chat-doctor-1", tenant: "A医院", project: "患者服务", type: "群聊", name: "慢病管理群（128）", avatar: "慢", time: "09:02", occurredAt: "2026-09-15 09:02:33", preview: "张医生：@所有人 本周三…", tags: ["慢病管理"], source: "张医生（A医院）", messages: [{ side: "right", occurredAt: "2026-09-15 09:02:33", text: "@所有人 本周三晚七点进行线上健康课堂。" }] },
         { id: "chat-4", doctorId: "chat-doctor-2", tenant: "卓睦医疗科技有限公司", project: "患者服务", type: "私聊", name: "刘女士", avatar: "刘", gender: "女", age: 39, time: "08:45", occurredAt: "2026-09-14 08:45:20", preview: "医生，我的报告出来了", tags: ["报告解读"], source: "王医生（A医院）", messages: [{ side: "left", occurredAt: "2026-09-14 08:45:20", text: "医生，我的报告出来了，请帮我看一下。" }] },
         { id: "chat-5", doctorId: "chat-doctor-3", tenant: "A医院", project: "慢病随访", type: "私聊", name: "周先生", avatar: "周", gender: "男", age: 61, time: "08:30", occurredAt: "2026-09-13 08:30:10", preview: "最近有点咳嗽，可以吃…", tags: ["呼吸科"], source: "赵医生（A医院）", messages: [{ side: "left", occurredAt: "2026-09-13 08:30:10", text: "最近有点咳嗽，可以先吃什么药？" }] }
+      ];
+
+      const storeLegacyTenants = [
+        { id: "T-HD", name: "华东糖脂健康项目" },
+        { id: "T-RH", name: "仁和肺癌患者关爱项目" },
+        { id: "T-SY", name: "省医慢病管理项目" },
+        { id: "T-ZM", name: "卓睦鸟示范租户" }
+      ];
+      const storeLegacyScenes = [
+        { id: "S-TZ-01", tenantId: "T-HD", name: "糖尿病首诊随访", project: "糖尿病管理项目", enabled: true },
+        { id: "S-JZ-02", tenantId: "T-HD", name: "糖脂减重体验", project: "糖脂减重项目", enabled: true },
+        { id: "S-FA-01", tenantId: "T-RH", name: "肺癌术后随访", project: "肺癌患者关爱项目", enabled: true },
+        { id: "S-MB-01", tenantId: "T-SY", name: "慢病复诊提醒", project: "慢病复诊项目", enabled: true },
+        { id: "S-ZM-01", tenantId: "T-ZM", name: "示范项目随访", project: "示范患者管理项目", enabled: true },
+        { id: "S-ZM-02", tenantId: "T-ZM", name: "示范项目患者注册", project: "示范患者管理项目", enabled: true }
+      ];
+      const storePatients = [
+        { id: "SP-01", name: "陈女士", phone: "18612344430", tenantId: "T-HD" },
+        { id: "SP-02", name: "赵女士", phone: "13882588258", tenantId: "T-HD" },
+        { id: "SP-03", name: "李先生", phone: "13572261357", tenantId: "T-RH" },
+        { id: "SP-04", name: "郑女士", phone: "13619790000", tenantId: "T-HD" },
+        { id: "SP-05", name: "王女士", phone: "15966891234", tenantId: "T-ZM" },
+        { id: "SP-06", name: "孙女士", phone: "13866320000", tenantId: "T-SY" },
+        { id: "SP-07", name: "周女士", phone: "15614730000", tenantId: "T-RH" }
+      ];
+      const storeLegacyProducts = [
+        { id: "YZ-MED-001", name: "示例药 A（虚构）", source: "有赞", platform: "youzan", shopName: "卓睦健康服务旗舰店", shopId: "YZ-SHOP-01", externalId: "YZ-MED-001", code: "PSP-YP-001", price: 28, stock: 320, status: "onsale", tenantId: "T-HD", sceneIds: ["S-TZ-01"], createdAt: "2026-12-07 11:20:00", type: "处方药", group: "处方药品", category: "药品", displayOrder: 1, sales: 56, visitors: 420, views: 860, syncedAt: "2026-12-08 08:30:00", strategyIds: ["medication", "replenish"] },
+        { id: "YZ-MED-002", name: "示例药 B（虚构）", source: "有赞", platform: "youzan", shopName: "卓睦健康服务旗舰店", shopId: "YZ-SHOP-01", externalId: "YZ-MED-002", code: "PSP-YP-002", price: 36, stock: 180, status: "onsale", tenantId: "T-HD", sceneIds: ["S-TZ-01"], createdAt: "2026-12-06 09:42:00", type: "处方药", group: "处方药品", category: "药品", displayOrder: 2, sales: 31, visitors: 260, views: 520, syncedAt: "2026-12-08 08:30:00", strategyIds: [] },
+        { id: "YZ-884210", name: "糖脂减重管理服务包", source: "有赞", platform: "youzan", shopName: "卓睦健康服务旗舰店", shopId: "YZ-SHOP-01", externalId: "YZ-884210", code: "PSP-TZ-001", price: 1680, stock: 128, status: "onsale", tenantId: "T-HD", sceneIds: ["S-TZ-01", "S-JZ-02"], createdAt: "2026-11-28 10:12:00", type: "服务商品", group: "慢病管理", category: "医疗服务", displayOrder: 1, sales: 128, visitors: 1860, views: 3960, syncedAt: "2026-12-08 08:30:00" },
+        { id: "YZ-699301", name: "糖尿病年度随访卡", source: "有赞", platform: "youzan", shopName: "卓睦健康服务旗舰店", shopId: "YZ-SHOP-01", externalId: "YZ-699301", code: "PSP-TZ-002", price: 699, stock: 86, status: "onsale", tenantId: "T-HD", sceneIds: ["S-TZ-01"], createdAt: "2026-11-26 16:03:12", type: "服务商品", group: "慢病管理", category: "医疗服务", displayOrder: 2, sales: 76, visitors: 980, views: 2120, syncedAt: "2026-12-08 08:30:00" },
+        { id: "YZ-FA-1280", name: "肺癌术后康复随访包", source: "有赞", platform: "youzan", shopName: "卓睦陪诊服务店", shopId: "YZ-SHOP-02", externalId: "YZ-FA-1280", code: "PSP-FA-001", price: 1280, stock: 45, status: "onsale", tenantId: "T-RH", sceneIds: ["S-FA-01"], createdAt: "2026-11-24 09:18:37", type: "服务商品", group: "肿瘤随访", category: "医疗服务", displayOrder: 1, sales: 42, visitors: 620, views: 1180, syncedAt: "2026-12-08 08:30:00" },
+        { id: "YZ-ESCORT-DEMO", name: "陪诊服务体验卡", source: "有赞", platform: "youzan", shopName: "卓睦陪诊服务店", shopId: "YZ-SHOP-02", externalId: "YZ-ESCORT-DEMO", code: "PSP-PZ-001", price: 199, stock: 200, status: "warehouse", tenantId: "", sceneIds: [], createdAt: "2026-11-23 16:20:54", type: "服务商品", group: "陪诊服务", category: "医疗服务", displayOrder: 0, sales: 0, visitors: 0, views: 0, syncedAt: "2026-12-08 08:30:00" },
+        { id: "YZ-NUT-399", name: "营养评估套餐", source: "有赞", platform: "youzan", shopName: "卓睦健康管理中心", shopId: "YZ-SHOP-03", externalId: "YZ-NUT-399", code: "PSP-YY-001", price: 399, stock: 0, status: "soldout", tenantId: "T-ZM", sceneIds: ["S-ZM-01"], createdAt: "2026-11-21 11:36:08", type: "服务商品", group: "营养管理", category: "医疗服务", displayOrder: 1, sales: 96, visitors: 760, views: 1450, syncedAt: "2026-12-08 08:30:00" },
+        { id: "YZ-CONSULT-59", name: "医生图文咨询（单次）", source: "有赞", platform: "youzan", shopName: "卓睦健康管理中心", shopId: "YZ-SHOP-03", externalId: "YZ-CONSULT-59", code: "PSP-ZX-001", price: 59, stock: 999, status: "onsale", tenantId: "T-SY", sceneIds: ["S-MB-01"], createdAt: "2026-11-19 14:08:22", type: "服务商品", group: "在线咨询", category: "医疗服务", displayOrder: 2, sales: 318, visitors: 2140, views: 4420, syncedAt: "2026-12-08 08:30:00" },
+        { id: "YZ-WEB-001", name: "健康宣教资料包", source: "有赞", platform: "youzan", shopName: "卓睦健康服务旗舰店", shopId: "YZ-SHOP-01", externalId: "YZ-WEB-001", code: "PSP-JY-001", price: 1, stock: 500, status: "warehouse", tenantId: "", sceneIds: [], createdAt: "2026-11-18 10:26:41", type: "虚拟商品", group: "健康宣教", category: "内容服务", displayOrder: 0, sales: 0, visitors: 0, views: 0, syncedAt: "2026-12-08 08:30:00" }
+      ];
+      const storeTenants = [
+        { id: "T-ZK", name: "中康使用租户" },
+        { id: "T-YD", name: "乙端医院租户" },
+        { id: "T-BX", name: "丙端陪诊租户" },
+        { id: "T-SH", name: "上海健康服务机构" },
+        { id: "T-GD", name: "广德惠民医院" },
+        { id: "T-AK", name: "黔东南爱康医院" },
+        { id: "T-TB", name: "同伴健康管理" }
+      ];
+      const storeScenes = [
+        { id: "S-AK", tenantId: "T-ZK", name: "爱康产后管理", project: "爱康项目", enabled: true },
+        { id: "S-FA", tenantId: "T-ZK", name: "肺癌随访版本_内测", project: "广德医院项目", enabled: true },
+        { id: "S-TZ", tenantId: "T-ZK", name: "糖脂内部测试_随访版", project: "内部验收项目", enabled: true },
+        { id: "S-YD", tenantId: "T-YD", name: "乙端首诊场景", project: "乙端合作项目", enabled: true },
+        { id: "S-BX", tenantId: "T-BX", name: "丙端陪诊服务场景", project: "丙端陪诊项目", enabled: true },
+        { id: "S-ZK-OFF", tenantId: "T-ZK", name: "已停用的场景", project: "内部验收项目", enabled: false },
+        { id: "S-RX", tenantId: "T-ZK", name: "用药服务入口", project: "慢病用药服务", enabled: true, service: "rx" }
+      ];
+      const storeProductKinds = [["", "全部类型"], ["rx", "处方药"], ["otc", "非处方药"], ["other", "其他商品"]];
+      const storeKindLabels = { rx: "处方药", otc: "非处方药", other: "其他商品" };
+      const storeProductsSeed = [
+        { id: "YZ-ESCORT", name: "测试陪诊", kind: "other", type: "其他商品", source: "有赞", platform: "youzan", shopName: "处方药261130", shopId: "217679509", externalId: "YZ-ESCORT", price: 0.01, stock: 1000, status: "onsale", tenantId: "T-ZK", sceneIds: ["S-TZ"], createdAt: "2026-12-02 17:32:21", syncedAt: "2026-12-04 08:30:00", displayOrder: 0, active: true, strategyIds: [] },
+        { id: "YZ-DEMO-02", name: "测试商品一", kind: "other", type: "其他商品", source: "有赞", platform: "youzan", shopName: "处方药261130", shopId: "217679509", externalId: "YZ-DEMO-02", price: 1, status: "onsale", tenantId: "T-ZK", sceneIds: ["S-AK"], createdAt: "2026-11-23 16:03:12", syncedAt: "2026-12-04 08:30:00", active: true, strategyIds: [] },
+        { id: "YZ-DEMO-03", name: "测试商品二", kind: "other", type: "其他商品", source: "有赞", platform: "youzan", shopName: "处方药261130", shopId: "217679509", externalId: "YZ-DEMO-03", price: 1, status: "onsale", tenantId: "T-YD", sceneIds: ["S-YD"], createdAt: "2026-11-23 16:09:37", syncedAt: "2026-12-04 08:30:00", active: true, strategyIds: [] },
+        { id: "YZ-DEMO-04", name: "测试商品四", kind: "other", type: "其他商品", source: "有赞", platform: "youzan", shopName: "处方药261130", shopId: "217679509", externalId: "YZ-DEMO-04", price: 1, status: "onsale", tenantId: "T-BX", sceneIds: ["S-BX"], createdAt: "2026-11-23 16:16:48", syncedAt: "2026-12-04 08:30:00", active: true, strategyIds: [] },
+        { id: "YZ-DEMO-05", name: "测试商品三", kind: "other", type: "其他商品", source: "有赞", platform: "youzan", shopName: "处方药261130", shopId: "217679509", externalId: "YZ-DEMO-05", price: 1, stock: 100, status: "onsale", tenantId: "", sceneIds: [], createdAt: "2026-11-23 16:20:54", syncedAt: "2026-12-04 08:30:00", displayOrder: 0, active: true, strategyIds: [] },
+        { id: "YZ-RX-001", name: "演示药品 A", kind: "rx", type: "处方药", source: "有赞", platform: "youzan", shopName: "处方药261130", shopId: "217679509", externalId: "YZ-RX-001", code: "PSP-RX-A", price: 68, stock: 48, status: "onsale", tenantId: "T-ZK", sceneIds: ["S-RX"], createdAt: "2026-12-05 09:20:00", syncedAt: "2026-12-05 09:20:00", active: true, category: "医疗健康 > 处方药", categoryParameters: { manufacturer: "示例药品生产企业 A", form: "饮片", approvalNumber: "演示批准文号 A", commonName: "牡丹皮", specification: "1g" }, medicine: { sku: "YZ-RX-001", pharmacy: "示例合作药房", collection: true }, strategyIds: ["medication", "replenish"], strategyConfig: { replenishDays: 7 } },
+        { id: "YZ-RX-002", name: "演示药品 B", kind: "rx", type: "处方药", source: "有赞", platform: "youzan", shopName: "处方药261130", shopId: "217679509", externalId: "YZ-RX-002", code: "PSP-RX-B", price: 96, stock: 0, status: "soldout", tenantId: "T-ZK", sceneIds: [], createdAt: "2026-12-05 11:00:00", syncedAt: "2026-12-05 11:00:00", active: false, category: "医疗健康 > 处方药", categoryParameters: { manufacturer: "示例药品生产企业 B", form: "胶囊剂", commonName: "示例药品 B", specification: "演示规格 · 1 盒" }, medicine: { sku: "YZ-RX-002", pharmacy: "示例合作药房", collection: false }, strategyIds: [] },
+        { id: "YZ-OTC-001", name: "演示非处方药 C", kind: "otc", type: "非处方药", source: "有赞", platform: "youzan", shopName: "处方药261130", shopId: "217679509", externalId: "YZ-OTC-001", code: "PSP-OTC-C", price: 26, stock: 64, status: "onsale", tenantId: "T-ZK", sceneIds: [], createdAt: "2026-12-05 14:10:00", syncedAt: "2026-12-05 14:10:00", active: true, category: "医疗健康 > 非处方药 > 乙类OTC", categoryParameters: { manufacturer: "示例药品生产企业 C", form: "片剂", approvalNumber: "演示批准文号 C", commonName: "演示非处方药 C", specification: "12片/盒" }, strategyIds: [] },
+        { id: "YZ-DEVICE-001", name: "演示伤口敷料", kind: "other", type: "其他商品", source: "有赞", platform: "youzan", shopName: "处方药261130", shopId: "217679509", externalId: "YZ-DEVICE-001", code: "PSP-DEVICE-001", price: 19, stock: 36, status: "onsale", tenantId: "", sceneIds: [], createdAt: "2026-12-15 09:00:00", syncedAt: "2026-12-15 09:00:00", active: true, category: "医疗健康 > 医疗器械 > 医用耗材 > 伤口敷料", strategyIds: [] }
+      ];
+      const storeOrdersSeed = [
+        { key: "order-1", tid: "E202612080012", oid: "M1001", itemId: "YZ-884210", paidAt: "2026-12-08 10:12:32", buyerPhone: "18612344430", buyerAccountId: "YZ-U-1038", tenantId: "T-HD", patientId: "SP-01", sceneId: "S-TZ-01", promotionSceneId: "S-TZ-01", paid: 1680, refund: 0, afterSales: [], activationRequired: true, archiveStatus: "已提交待核对" },
+        { key: "order-2", tid: "E202612080009", oid: "M1002", itemId: "YZ-699301", paidAt: "2026-12-08 09:46:18", buyerPhone: "13882588258", buyerAccountId: "YZ-U-2210", tenantId: "T-HD", patientId: "SP-02", sceneId: "S-TZ-01", promotionSceneId: "S-TZ-01", paid: 699, refund: 199, afterSales: [{ id: "AS1002-02", status: "WAIT_SELLER_AGREE", updatedAt: "2026-12-09 09:32:00" }, { id: "AS1002-01", status: "SUCCESS", updatedAt: "2026-12-09 09:16:00" }] },
+        { key: "order-3", tid: "E202612070021", oid: "M1003", itemId: "YZ-FA-1280", paidAt: "2026-12-07 16:22:05", buyerPhone: "13572261357", buyerAccountId: "YZ-U-5512", tenantId: "T-RH", patientId: "SP-03", sceneId: "S-FA-01", promotionSceneId: "S-FA-01", paid: 1280, refund: 0, afterSales: [], activationRequired: true },
+        { key: "order-4", tid: "E202612070008", oid: "M1004", itemId: "YZ-ESCORT-DEMO", paidAt: "2026-12-07 09:05:44", buyerPhone: "15866891234", buyerAccountId: "YZ-U-7781", tenantId: "", patientId: "", sceneId: "", promotionSceneId: "", paid: 199, refund: 0, afterSales: [] },
+        { key: "order-5", tid: "E202612060045", oid: "M1005", itemId: "YZ-NUT-399", paidAt: "2026-12-06 15:18:26", buyerPhone: "15966891234", buyerAccountId: "YZ-U-3305", tenantId: "T-ZM", patientId: "SP-05", sceneId: "S-ZM-01", promotionSceneId: "S-ZM-01", paid: 399, refund: 399, afterSales: [{ id: "AS1005-01", status: "SUCCESS", updatedAt: "2026-12-07 10:18:00" }], archiveStatus: "已暂停建档" },
+        { key: "order-6", tid: "E202612060033", oid: "M1006", itemId: "YZ-CONSULT-59", paidAt: "2026-12-06 11:02:16", buyerPhone: "13866320000", buyerAccountId: "YZ-U-9981", tenantId: "T-SY", patientId: "SP-06", sceneId: "S-MB-01", promotionSceneId: "S-MB-01", paid: 59, refund: 0, afterSales: [] },
+        { key: "order-7", tid: "E202612050019", oid: "M1007", itemId: "YZ-884210", paidAt: "2026-12-05 14:20:00", buyerPhone: "13619790000", buyerAccountId: "YZ-U-4410", tenantId: "T-HD", patientId: "", sceneId: "", promotionSceneId: "S-JZ-02", paid: 1680, refund: 0, afterSales: [], identityConflict: true, identityEvidence: { bindingPatient: "陈女士", bindingPhone: "18612344430", phonePatient: "郑女士", phonePhone: "13619790000" } },
+        { key: "order-8", tid: "E202612040011", oid: "M1008", itemId: "YZ-699301", paidAt: "2026-12-04 10:36:52", buyerPhone: "13619790000", buyerAccountId: "YZ-U-4410", tenantId: "T-HD", patientId: "SP-04", sceneId: "S-JZ-02", promotionSceneId: "S-JZ-02", paid: 699, refund: 0, afterSales: [] },
+        { key: "order-9", tid: "E202612030006", oid: "M1009", itemId: "YZ-FA-1280", paidAt: "2026-12-03 08:42:09", buyerPhone: "15611112222", buyerAccountId: "YZ-U-UNLINKED", tenantId: "T-RH", patientId: "", sceneId: "", promotionSceneId: "S-FA-01", paid: 1280, refund: 0, afterSales: [] }
       ];
 
       function getChatProjectGroups(tenant) {
@@ -481,6 +568,38 @@
         messageDraftSendType: "立即发送",
         messageScheduledAt: "",
         messageDraftContent: "请查阅糖尿病饮食指南",
+        storeProducts: storeProductsSeed.map(item => ({ ...item, sceneIds: [...item.sceneIds], strategyIds: [...(item.strategyIds || [])], strategyConfig: item.strategyConfig ? { ...item.strategyConfig } : undefined, promotions: storePromotionRecords(item, item.sceneIds) })),
+        storeOrders: storeOrdersSeed.map(item => ({ ...item, afterSales: [...(item.afterSales || [])] })),
+        storeSyncedAt: "2026-12-15 09:00:00",
+        goodsQuery: "",
+        goodsPlatform: "",
+        goodsShop: "",
+        goodsKind: "",
+        goodsStatus: "",
+        goodsBinding: "",
+        goodsTenant: "",
+        goodsStrategy: "",
+        goodsTarget: "",
+        orderQuery: "",
+        orderItem: "",
+        orderTenant: "",
+        orderStatus: "",
+        orderScene: "",
+        orderPatientBinding: "",
+        orderRefund: "",
+        orderFrom: "",
+        orderTo: "",
+        orderDetailKey: "",
+        storeBindProductId: "",
+        storeBindReturnModal: "",
+        storeBindScenes: new Set(),
+        storeBindStrategies: new Set(),
+        storeStrategySelected: new Set(),
+        storeBindSceneQuery: "",
+        modalProductId: "",
+        storeAssociationOrderKey: "",
+        storeAssociationPatientId: "",
+        storeIdentityOrderKey: "",
         chatTenantQuery: "A医院",
         chatProjectQuery: "",
         chatTypeQuery: "",
@@ -1326,6 +1445,8 @@
           case "bot-config": return botConfigPage();
           case "bot-detail": return botDetailPage();
           case "patient-tag": return tagManagementPage();
+          case "goods": return goodsPage();
+          case "mall-orders": return mallOrdersPage();
           case "chat-history": return chatHistoryPage();
           case "menu": return menuPage();
           case "sidebar-config": return window.SidebarSettings.render();
@@ -1518,6 +1639,567 @@
         return `<div class="modal-backdrop"><section class="dialog bot-settings-dialog" role="dialog" aria-modal="true" aria-labelledby="bot-settings-title" data-dialog><header class="dialog-header"><h2 id="bot-settings-title">卡片设置</h2><button class="dialog-close" type="button" data-action="close-modal" aria-label="关闭">${icon("x")}</button></header><div class="dialog-body"><form id="bot-card-settings-form" class="bot-settings"><p>选择 Bot 卡片中展示的信息。</p>${fields.map(([value, label], index) => `<label><input type="checkbox" name="field" value="${value}"${state.botCardFields.has(value) ? " checked" : ""}${index === 0 ? " autofocus" : ""} />${label}</label>`).join("")}</form></div><footer class="dialog-footer"><button class="btn" type="button" data-action="close-modal">取消</button><button class="btn btn-primary" type="submit" form="bot-card-settings-form">保存</button></footer></section></div>`;
       }
 
+      const storeGoodsStatuses = [["", "全部"], ["onsale", "销售中"], ["soldout", "已售罄"], ["warehouse", "仓库中"]];
+      const storeBindStates = [["", "全部"], ["unbound", "未绑定"], ["tenant", "待绑定场景码"], ["bound", "已绑定"]];
+      const storeStrategyFilterOptions = [["", "全部"], ["__bound__", "已绑定策略"], ["__unbound__", "未绑定策略"], ["medication", "处方药用药提醒"], ["replenish", "处方药复购提醒"]];
+
+      function storeTenantName(id) {
+        return storeTenants.find(tenant => tenant.id === id)?.name || storeLegacyTenants.find(tenant => tenant.id === id)?.name || "—";
+      }
+
+      function storeProductById(id) {
+        return state.storeProducts.find(item => item.id === id);
+      }
+
+      function storeSceneById(id) {
+        return storeScenes.find(scene => scene.id === id) || storeLegacyScenes.find(scene => scene.id === id);
+      }
+
+      function storeKindOf(item) {
+        if (item?.kind) return item.kind;
+        if (item?.type === "处方药") return "rx";
+        if (item?.type === "非处方药") return "otc";
+        return "other";
+      }
+
+      function storeKindTag(item) {
+        const kind = storeKindOf(item);
+        return `<span class="tag store-kind-tag store-kind-${kind}">${storeKindLabels[kind]}</span>`;
+      }
+
+      function storePromotionRecords(item, sceneIds, existing = []) {
+        return (sceneIds || []).map(sceneId => existing.find(promo => promo.sceneId === sceneId) || {
+          itemId: item.id,
+          sceneId,
+          id: `${item.shopId}-${item.id}-${sceneId}`,
+          url: `https://example.com/youzan-demo/promotion/${item.shopId}-${item.id}-${sceneId}`
+        });
+      }
+
+      function storeFormatStock(value) {
+        return value === undefined || value === null || value === "" ? "—" : formatCount(value);
+      }
+
+      function storeProductBinding(item) {
+        if (!item.tenantId) return "unbound";
+        if (!item.sceneIds?.length) return "tenant";
+        return "bound";
+      }
+
+      function storeBindingMeta(item) {
+        const meta = { unbound: ["未绑定", ""], tenant: ["待绑定场景码", "warning"], bound: ["已绑定", "success"] }[storeProductBinding(item)];
+        return `<span class="tag ${meta[1]}">${meta[0]}</span>`;
+      }
+
+      const storeStrategies = [
+        {
+          id: "medication",
+          name: "处方药用药提醒",
+          summary: "签收后生成用药提醒计划草稿，患者确认后按时推送服药提醒。",
+          tip: [
+            ["说明", "签收后按处方生成每日用药提醒计划草稿，患者确认后按对应时段推送。"],
+            ["适用", "需遵医嘱按时服用的处方药（慢病长期用药、疗程用药等）。"],
+            ["注意", "不勾选则患者签收后完全静默，不生成打卡计划与提醒。"]
+          ]
+        },
+        {
+          id: "replenish",
+          name: "处方药复购提醒",
+          summary: "药品理论可用天数即将耗尽时，最多推送 2 次复购提醒（剩 7 天 / 剩 1 天）。",
+          tip: [
+            ["说明", "追踪理论可用天数，余量耗尽前触发待办和企微消息，引导一键续方。"],
+            ["推送", "最多 2 次：剩 7 天、剩 1 天各 1 条。"],
+            ["适用", "需长期连续服用的慢病复购药（降压药、降糖药、保肝药等）。"],
+            ["警示", "短期急症药严禁勾选，否则病愈后仍会收到催单，引发客诉风险。"]
+          ]
+        }
+      ];
+
+      let storeTipTrigger = null;
+      let storeTipPinned = null;
+      function storeTipElement() {
+        let tip = document.querySelector(".store-floating-tip");
+        if (!tip) {
+          tip = document.createElement("div");
+          tip.id = "store-strategy-floating-tip";
+          tip.className = "store-floating-tip";
+          tip.setAttribute("role", "tooltip");
+          tip.dataset.storeStrategyTip = "";
+          tip.hidden = true;
+          document.body.appendChild(tip);
+        }
+        return tip;
+      }
+      function showStoreStrategyTip(trigger) {
+        const strategy = storeStrategies.find(item => item.id === trigger?.dataset.strategyTip);
+        if (!strategy) return;
+        const tip = storeTipElement();
+        tip.innerHTML = `<strong>${escapeHtml(strategy.name)}</strong>${(strategy.tip || []).map(([label, text]) => `<div class="store-floating-tip-row"><span${label === "警示" || label === "注意" ? ' class="is-warn"' : ""}>${escapeHtml(label)}</span><p>${escapeHtml(text)}</p></div>`).join("")}`;
+        tip.hidden = false;
+        tip.style.visibility = "hidden";
+        const rect = trigger.getBoundingClientRect();
+        const tipRect = tip.getBoundingClientRect();
+        const gap = 10;
+        let placement = "top";
+        let top = rect.top - tipRect.height - gap;
+        if (top < 12) { placement = "bottom"; top = rect.bottom + gap; }
+        let left = rect.left + rect.width / 2 - tipRect.width / 2;
+        left = Math.max(12, Math.min(left, window.innerWidth - tipRect.width - 12));
+        tip.dataset.placement = placement;
+        tip.style.left = `${left}px`;
+        tip.style.top = `${top}px`;
+        tip.style.setProperty("--tip-arrow-left", `${Math.max(16, Math.min(rect.left + rect.width / 2 - left, tipRect.width - 16))}px`);
+        tip.style.visibility = "visible";
+        storeTipTrigger = trigger;
+        document.querySelectorAll(".store-strategy-tip-toggle").forEach(btn => btn.setAttribute("aria-expanded", String(btn === trigger)));
+      }
+      function hideStoreStrategyTip(force = false) {
+        if (!force && storeTipPinned && storeTipPinned === storeTipTrigger) return;
+        const tip = document.querySelector(".store-floating-tip");
+        if (tip) tip.hidden = true;
+        document.querySelectorAll(".store-strategy-tip-toggle").forEach(btn => btn.setAttribute("aria-expanded", "false"));
+        if (force) storeTipPinned = null;
+        storeTipTrigger = null;
+      }
+
+      function storeIsPrescription(item) {
+        return storeKindOf(item) === "rx";
+      }
+
+      function storeReplenishDays(item) {
+        const days = Number(item?.strategyConfig?.replenishDays);
+        return Number.isFinite(days) && days > 0 ? days : 7;
+      }
+
+      function storeStrategyNames(item) {
+        const ids = item?.strategyIds || [];
+        return storeStrategies.filter(strategy => ids.includes(strategy.id)).map(strategy => strategy.name);
+      }
+
+      function storeStrategyOptionHtml(strategy, { checked = false, batch = false } = {}) {
+        return `<div class="store-strategy-option${checked ? " is-selected" : ""}">
+          <label class="store-strategy-select">
+            <input type="checkbox" name="strategy" value="${escapeHtml(strategy.id)}" data-store-strategy-option${batch ? " data-store-batch-strategy-option" : ""}${checked ? " checked" : ""} />
+            <span class="store-strategy-copy"><strong>${escapeHtml(strategy.name)}<em>默认策略</em></strong><small>${escapeHtml(strategy.summary)}</small></span>
+          </label>
+          <div class="store-strategy-tip-wrap">
+            <button class="store-strategy-tip-toggle" type="button" data-action="store-toggle-strategy-tip" data-strategy-tip="${escapeHtml(strategy.id)}" aria-expanded="false" aria-describedby="store-strategy-floating-tip"><span class="store-tip-icon" aria-hidden="true">i</span>策略说明</button>
+          </div>
+        </div>`;
+      }
+
+      function storeStrategyCell(item) {
+        if (!storeIsPrescription(item)) return '<span class="store-muted" title="仅处方药可绑定策略">—</span>';
+        const names = storeStrategyNames(item);
+        if (!names.length) return '<span class="store-muted">未绑定</span>';
+        return `<span class="store-strategy-list">${names.map(name => `<span class="store-scene-chip store-strategy-chip">${escapeHtml(name)}</span>`).join("")}</span>`;
+      }
+
+      function storeStrategyAction(item) {
+        if (!storeIsPrescription(item)) return '<button class="text-button" type="button" disabled title="仅处方药可绑定策略">策略绑定</button>';
+        return `<button class="text-button" type="button" data-action="store-bind-strategies" data-product="${escapeHtml(item.id)}">策略绑定</button>`;
+      }
+
+      function storeProductSceneChips(item, limit = 2) {
+        const scenes = (item.sceneIds || []).map(storeSceneById).filter(Boolean);
+        if (!scenes.length) return '<span class="store-muted">—</span>';
+        const visible = scenes.slice(0, limit).map(scene => `<span class="store-scene-chip">${escapeHtml(scene.name)} · ${escapeHtml(scene.id)}</span>`).join("");
+        return `<span class="store-scene-list">${visible}${scenes.length > limit ? `<span class="store-scene-more">+${scenes.length - limit}</span>` : ""}</span>`;
+      }
+
+      function storeOrderItem(row) {
+        return storeProductById(row.itemId) || storeLegacyProducts.find(item => item.id === row.itemId);
+      }
+
+      function storeOrderScene(row) {
+        return storeSceneById(row.sceneId);
+      }
+
+      function storeOrderPatient(row) {
+        return storePatients.find(patient => patient.id === row.patientId);
+      }
+
+      function storeOrderPatientBinding(row) {
+        if (row.patientId) return "linked";
+        return row.identityConflict ? "review" : "unlinked";
+      }
+
+      function storePatientBindingTag(row) {
+        const binding = storeOrderPatientBinding(row);
+        return `<span class="tag ${binding === "linked" ? "success" : "warning"}">${{ linked: "已关联患者", unlinked: "未关联患者", review: "待平台复核" }[binding]}</span>`;
+      }
+
+      function storeMaskPhone(phone) {
+        return phone ? `${phone.slice(0, 3)}****${phone.slice(-4)}` : "—";
+      }
+
+      function storePhoneControl(phone, label) {
+        if (!phone) return "—";
+        return `<span class="detail-phone"><span class="detail-phone-number">${escapeHtml(storeMaskPhone(phone))}</span><button class="text-button" type="button" data-action="store-reveal-phone" data-phone="${escapeHtml(phone)}" data-label="${escapeHtml(label)}" aria-pressed="false">查看</button></span>`;
+      }
+
+      function storeFilterFields() {
+        const shops = [...new Map(state.storeProducts.map(item => [item.shopId, item.shopName]))];
+        return `<form class="filter-card store-filter-card" data-form="goods-filter"><div class="filter-grid store-goods-filter-grid">
+          <div class="field"><label for="goods-query">商品名称</label><input id="goods-query" class="control" name="query" value="${escapeHtml(state.goodsQuery)}" placeholder="请输入商品名称或原商品 ID" /></div>
+          <div class="field"><label for="goods-platform">商品来源</label><select id="goods-platform" class="control" name="platform"><option value="">全部来源</option><option value="youzan"${state.goodsPlatform === "youzan" ? " selected" : ""}>有赞</option></select></div>
+          <div class="field"><label for="goods-shop">店铺名称</label><select id="goods-shop" class="control" name="shop"><option value="">全部店铺</option>${shops.map(([id, name]) => `<option value="${escapeHtml(id)}"${state.goodsShop === id ? " selected" : ""}>${escapeHtml(name)}</option>`).join("")}</select></div>
+          <div class="field"><label for="goods-kind">商品业务类型</label><select id="goods-kind" class="control" name="kind">${storeProductKinds.map(([value, label]) => `<option value="${value}"${state.goodsKind === value ? " selected" : ""}>${label}</option>`).join("")}</select></div>
+          <div class="field"><label for="goods-status">商品状态</label><select id="goods-status" class="control" name="status">${storeGoodsStatuses.map(([value, label]) => `<option value="${value}"${state.goodsStatus === value ? " selected" : ""}>${label}</option>`).join("")}</select></div>
+          <div class="field"><label for="goods-binding">绑定状态</label><select id="goods-binding" class="control" name="binding">${storeBindStates.map(([value, label]) => `<option value="${value}"${state.goodsBinding === value ? " selected" : ""}>${label}</option>`).join("")}</select></div>
+          <div class="field"><label for="goods-tenant">绑定租户</label><select id="goods-tenant" class="control" name="tenant"><option value="">全部租户</option>${storeTenants.map(tenant => `<option value="${tenant.id}"${state.goodsTenant === tenant.id ? " selected" : ""}>${escapeHtml(tenant.name)}</option>`).join("")}</select></div>
+          <div class="field"><label for="goods-strategy">策略绑定</label><select id="goods-strategy" class="control" name="strategy">${storeStrategyFilterOptions.map(([value, label]) => `<option value="${value}"${state.goodsStrategy === value ? " selected" : ""}>${label}</option>`).join("")}</select></div>
+          <div class="filter-actions store-filter-actions"><button class="btn btn-primary" type="submit">查询</button><button class="btn" type="button" data-action="store-goods-reset">重置</button></div>
+        </div></form>`;
+      }
+
+      function filteredStoreProducts() {
+        const query = state.goodsQuery.trim().toLowerCase();
+        return state.storeProducts.filter(item => {
+          const haystack = `${item.name} ${item.externalId} ${item.code || ""}`.toLowerCase();
+          const strategyIds = item.strategyIds || [];
+          const strategyMatch = !state.goodsStrategy ||
+            (state.goodsStrategy === "__bound__" ? storeIsPrescription(item) && strategyIds.length > 0
+              : state.goodsStrategy === "__unbound__" ? storeIsPrescription(item) && strategyIds.length === 0
+              : storeIsPrescription(item) && strategyIds.includes(state.goodsStrategy));
+          return (!query || haystack.includes(query)) &&
+            (!state.goodsPlatform || item.platform === state.goodsPlatform) &&
+            (!state.goodsShop || item.shopId === state.goodsShop) &&
+            (!state.goodsKind || storeKindOf(item) === state.goodsKind) &&
+            (!state.goodsStatus || item.status === state.goodsStatus) &&
+            (!state.goodsTenant || item.tenantId === state.goodsTenant) &&
+            (!state.goodsBinding || storeProductBinding(item) === state.goodsBinding) &&
+            strategyMatch &&
+            (!state.goodsTarget || item.id === state.goodsTarget);
+        });
+      }
+
+      function goodsPage() {
+        const products = filteredStoreProducts();
+        const target = state.goodsTarget ? storeProductById(state.goodsTarget) : null;
+        const selectable = products.filter(storeIsPrescription);
+        const selectedCount = selectable.filter(item => state.storeStrategySelected.has(item.id)).length;
+        const allSelected = selectable.length > 0 && selectedCount === selectable.length;
+        const rows = products.map(item => {
+          const bindActions = item.tenantId
+            ? `<button class="text-button" type="button" data-action="store-bind-scenes" data-product="${escapeHtml(item.id)}">绑定场景码</button>`
+            : `<button class="text-button" type="button" data-action="store-bind-tenant" data-product="${escapeHtml(item.id)}">绑定租户</button><button class="text-button" type="button" disabled title="请先绑定租户">绑定场景码</button>`;
+          const strategyCheck = storeIsPrescription(item)
+            ? `<input class="store-check" type="checkbox" data-store-strategy-check value="${escapeHtml(item.id)}" aria-label="选择${escapeHtml(item.name)}"${state.storeStrategySelected.has(item.id) ? " checked" : ""} />`
+            : `<input class="store-check" type="checkbox" disabled title="仅处方药可绑定策略" aria-label="仅处方药可绑定策略" />`;
+          return `<tr><td class="store-check-cell">${strategyCheck}</td><td><button class="store-name-button" type="button" data-action="store-product-detail" data-product="${escapeHtml(item.id)}">${escapeHtml(item.name)}</button></td>
+            <td>${storeKindTag(item)}</td><td>${escapeHtml(item.source)}</td><td>${escapeHtml(item.shopName)}</td><td class="store-code">${escapeHtml(item.externalId)}</td>
+            <td class="store-price">¥${Number(item.price).toFixed(2)}</td><td>${storeFormatStock(item.stock)}</td>
+            <td><span class="tag ${item.status === "onsale" ? "success" : item.status === "soldout" ? "warning" : "neutral"}">${{ onsale: "销售中", soldout: "已售罄", warehouse: "仓库中" }[item.status]}</span></td>
+            <td>${escapeHtml(storeTenantName(item.tenantId))}</td><td>${storeProductSceneChips(item)}</td><td>${storeBindingMeta(item)}</td><td>${storeStrategyCell(item)}</td>
+            <td class="store-time">${escapeHtml(item.createdAt)}</td>
+            <td><div class="table-actions"><button class="text-button" type="button" data-action="store-product-detail" data-product="${escapeHtml(item.id)}">查看</button>${bindActions}${storeStrategyAction(item)}</div></td></tr>`;
+        }).join("");
+        const headers = ["商品名称", "商品业务类型", "商品来源", "店铺名称", "原商品 ID", "销售价（元）", "库存", "商品状态", "绑定租户", "绑定场景码", "绑定状态", "策略绑定", "商品创建时间", "操作"];
+        const selectAll = `<input class="store-check" type="checkbox" data-store-strategy-all aria-label="全选当前页处方药"${allSelected ? " checked" : ""}${selectable.length ? "" : " disabled"} />`;
+        const batchButton = `<button class="btn" type="button" data-action="store-batch-strategies"${selectedCount ? "" : " disabled"}>${icon("shield")}批量绑定策略${selectedCount ? `（${selectedCount}）` : ""}</button>`;
+        return `<section class="page store-page"><div class="breadcrumb-toolbar-row">${renderBreadcrumb()}${toolButtons(batchButton + `<button class="btn btn-primary" type="button" data-action="store-sync-dialog">${icon("refresh-cw")}同步商品</button>`)}</div>
+          ${storeFilterFields()}
+          <div class="store-page-intro"><h2>商品归属管理</h2><p>按商品业务类型筛选，统一管理租户、场景码和推广链接。</p></div>
+          ${target ? `<div class="store-target-bar"><span>已定位商品 <strong>${escapeHtml(target.name)}</strong></span><button class="text-button" type="button" data-action="store-clear-target">查看全部商品</button></div>` : ""}
+          <div class="store-target-bar store-strategy-selbar" data-store-strategy-selection${selectedCount ? "" : " hidden"}><span>已选择 <strong data-store-strategy-selected-count>${selectedCount}</strong> 件处方药</span><button class="text-button" type="button" data-action="store-clear-strategy-selection">取消选择</button></div>
+          <div class="store-sync-row"><span class="store-sync-time">最近同步时间 ${escapeHtml(state.storeSyncedAt)}</span><span>共 ${products.length} 条</span></div>
+          <div class="table-card"><div class="table-scroll"><table class="data-table store-goods-table"><thead><tr><th class="store-check-cell">${selectAll}</th>${headers.map(label => `<th>${label}</th>`).join("")}</tr></thead><tbody>${rows || `<tr><td colspan="${headers.length + 1}" class="store-empty">暂无符合条件的数据</td></tr>`}</tbody></table></div>${tablePagination(products.length, 1)}</div>
+        </section>`;
+      }
+
+      function syncStoreStrategySelectionUI() {
+        const selectable = filteredStoreProducts().filter(storeIsPrescription);
+        const selectedCount = selectable.filter(item => state.storeStrategySelected.has(item.id)).length;
+        document.querySelectorAll("[data-store-strategy-check]").forEach(input => {
+          input.checked = state.storeStrategySelected.has(input.value);
+        });
+        const all = document.querySelector("[data-store-strategy-all]");
+        if (all) {
+          all.checked = selectable.length > 0 && selectedCount === selectable.length;
+          all.indeterminate = selectedCount > 0 && selectedCount < selectable.length;
+        }
+        document.querySelectorAll("[data-store-strategy-selected-count]").forEach(node => { node.textContent = String(selectedCount); });
+        document.querySelectorAll('[data-action="store-batch-strategies"]').forEach(btn => {
+          btn.disabled = !selectedCount;
+          btn.innerHTML = `${icon("shield")}批量绑定策略${selectedCount ? `（${selectedCount}）` : ""}`;
+        });
+        const bar = document.querySelector("[data-store-strategy-selection]");
+        if (bar) bar.hidden = !selectedCount;
+      }
+
+      function storeOrderFilterFields() {
+        const products = [...new Map(state.storeOrders.map(row => [row.itemId, storeOrderItem(row)?.name || row.itemId]))];
+        return `<form class="filter-card store-filter-card" data-form="order-filter"><div class="filter-grid">
+          <div class="field"><label for="order-query">订单号 / 明细号</label><input id="order-query" class="control" name="query" value="${escapeHtml(state.orderQuery)}" placeholder="请输入订单号、明细号或商品名称" /></div>
+          <div class="field"><label for="order-item">商品</label><select id="order-item" class="control" name="item"><option value="">全部商品</option>${products.map(([id, name]) => `<option value="${escapeHtml(id)}"${state.orderItem === id ? " selected" : ""}>${escapeHtml(name)}</option>`).join("")}</select></div>
+          <div class="field"><label for="order-tenant">归属租户</label><select id="order-tenant" class="control" name="tenant"><option value="">全部租户</option><option value="unassigned"${state.orderTenant === "unassigned" ? " selected" : ""}>未确定租户</option>${storeTenants.concat(storeLegacyTenants).map(tenant => `<option value="${tenant.id}"${state.orderTenant === tenant.id ? " selected" : ""}>${escapeHtml(tenant.name)}</option>`).join("")}</select></div>
+          <div class="field"><label for="order-status">归属状态</label><select id="order-status" class="control" name="status"><option value="">全部</option><option value="confirmed"${state.orderStatus === "confirmed" ? " selected" : ""}>已归属</option><option value="pending"${state.orderStatus === "pending" ? " selected" : ""}>待确认</option></select></div>
+          <div class="field"><label for="order-scene">归属场景码</label><select id="order-scene" class="control" name="scene"><option value="">全部场景</option><option value="__none__"${state.orderScene === "__none__" ? " selected" : ""}>无场景码</option>${storeScenes.concat(storeLegacyScenes).map(scene => `<option value="${escapeHtml(scene.id)}"${state.orderScene === scene.id ? " selected" : ""}>${escapeHtml(scene.name)} · ${escapeHtml(scene.id)}</option>`).join("")}</select></div>
+          <div class="field"><label for="order-patient-binding">患者关联状态</label><select id="order-patient-binding" class="control" name="patientBinding"><option value="">全部</option><option value="linked"${state.orderPatientBinding === "linked" ? " selected" : ""}>已关联患者</option><option value="unlinked"${state.orderPatientBinding === "unlinked" ? " selected" : ""}>未关联患者</option><option value="review"${state.orderPatientBinding === "review" ? " selected" : ""}>待平台复核</option></select></div>
+          <div class="field"><label for="order-refund">退款结果</label><select id="order-refund" class="control" name="refund"><option value="">全部</option><option value="未退款"${state.orderRefund === "未退款" ? " selected" : ""}>未退款</option><option value="部分退款"${state.orderRefund === "部分退款" ? " selected" : ""}>部分退款</option><option value="全额退款"${state.orderRefund === "全额退款" ? " selected" : ""}>全额退款</option></select></div>
+          <div class="field"><label>支付日期</label><div class="date-range-control"><input name="from" type="date" aria-label="支付起日" value="${escapeHtml(state.orderFrom)}" /><span class="date-range-separator">至</span><input name="to" type="date" aria-label="支付止日" value="${escapeHtml(state.orderTo)}" /></div></div>
+          <div class="filter-actions store-filter-actions"><button class="btn" type="button" data-action="store-order-reset">重置</button><button class="btn btn-primary" type="submit">查询</button></div>
+        </div></form>`;
+      }
+
+      function filteredStoreOrders() {
+        const query = state.orderQuery.trim().toLowerCase();
+        return state.storeOrders.filter(row => {
+          const item = storeOrderItem(row);
+          const patient = storeOrderPatient(row);
+          const scene = storeOrderScene(row);
+          const haystack = `${row.tid} ${row.oid} ${item?.name || ""} ${item?.externalId || ""} ${patient?.name || ""}`.toLowerCase();
+          return (!query || haystack.includes(query)) &&
+            (!state.orderItem || row.itemId === state.orderItem) &&
+            (!state.orderTenant || (state.orderTenant === "unassigned" ? !row.tenantId : row.tenantId === state.orderTenant)) &&
+            (!state.orderStatus || state.orderStatus === (row.tenantId ? "confirmed" : "pending")) &&
+            (!state.orderScene || (state.orderScene === "__none__" ? !scene : scene?.id === state.orderScene)) &&
+            (!state.orderPatientBinding || storeOrderPatientBinding(row) === state.orderPatientBinding) &&
+            (!state.orderRefund || (row.refund >= row.paid ? state.orderRefund === "全额退款" : row.refund > 0 ? state.orderRefund === "部分退款" : state.orderRefund === "未退款")) &&
+            (!state.orderFrom || row.paidAt.slice(0, 10) >= state.orderFrom) &&
+            (!state.orderTo || row.paidAt.slice(0, 10) <= state.orderTo);
+        }).sort((a, b) => b.paidAt.localeCompare(a.paidAt));
+      }
+
+      function storeOrderActions(row) {
+        if (!row.tenantId) return `<button class="text-button" type="button" data-action="store-order-bind-product" data-order="${escapeHtml(row.key)}">去绑定商品</button>`;
+        if (row.identityConflict) return `<button class="text-button" type="button" data-action="store-identity-review" data-order="${escapeHtml(row.key)}">复核身份冲突</button>`;
+        if (!row.patientId) return `<button class="text-button" type="button" data-action="store-associate" data-order="${escapeHtml(row.key)}">关联患者</button>`;
+        return "";
+      }
+
+      function mallOrdersPage() {
+        const orders = filteredStoreOrders();
+        const rows = orders.map(row => {
+          const item = storeOrderItem(row);
+          const patient = storeOrderPatient(row);
+          const scene = storeOrderScene(row);
+          const refundLabel = row.refund >= row.paid && row.paid > 0 ? "全额退款" : row.refund > 0 ? "部分退款" : "未退款";
+          return `<tr><td class="store-code">${escapeHtml(row.tid)}</td><td class="store-code">${escapeHtml(row.oid)}</td>
+            <td><span class="tag ${row.tenantId ? "success" : "warning"}">${row.tenantId ? "已归属" : "待确认"}</span></td>
+            <td>${escapeHtml(storeTenantName(row.tenantId))}</td><td>${escapeHtml(item?.name || "—")}</td>
+            <td>${escapeHtml(patient?.name || "—")}</td><td>${storePatientBindingTag(row)}</td>
+            <td>${storePhoneControl(row.buyerPhone, "买家授权手机号")}</td><td class="store-time">${escapeHtml(row.paidAt)}</td>
+            <td class="store-price">¥${Number(row.paid).toFixed(2)}</td><td class="store-price">¥${Number(row.refund).toFixed(2)}</td>
+            <td class="store-price store-net">¥${(Number(row.paid) - Number(row.refund)).toFixed(2)}</td><td>${refundLabel === "未退款" ? refundLabel : `<span class="tag warning">${refundLabel}</span>`}</td>
+            <td>${escapeHtml(scene?.project || "—")}</td><td class="store-code">${escapeHtml(scene?.id || "—")}</td>
+            <td><div class="table-actions"><button class="text-button" type="button" data-action="store-order-detail" data-order="${escapeHtml(row.key)}">查看</button>${storeOrderActions(row)}</div></td></tr>`;
+        }).join("");
+        const headers = ["订单号", "明细号", "归属状态", "归属租户", "商品名称", "患者姓名", "患者关联状态", "买家授权手机号", "支付时间", "实付金额", "退款金额", "净额", "退款结果", "归属项目", "场景码 ID", "操作"];
+        return `<section class="page store-page"><div class="breadcrumb-toolbar-row">${renderBreadcrumb()}${toolButtons()}</div>
+          ${storeOrderFilterFields()}
+          <div class="store-sync-row"><span>商品订单明细</span><span>共 ${orders.length} 条</span></div>
+          <div class="table-card"><div class="table-scroll"><table class="data-table store-orders-table"><thead><tr>${headers.map(label => `<th>${label}</th>`).join("")}</tr></thead><tbody>${rows || `<tr><td colspan="${headers.length}" class="store-empty">暂无符合条件的数据</td></tr>`}</tbody></table></div>${tablePagination(orders.length, 1)}</div>
+        </section>`;
+      }
+
+      function storeProductDetailModal() {
+        const item = storeProductById(state.modalProductId || "");
+        if (!item) return "";
+        const scenes = (item.sceneIds || []).map(storeSceneById).filter(Boolean);
+        const params = item.categoryParameters || {};
+        const isRx = storeIsPrescription(item);
+        const bindAction = !item.tenantId
+          ? `<button class="text-button" type="button" data-action="store-bind-tenant" data-product="${escapeHtml(item.id)}">绑定租户</button>`
+          : `<button class="text-button" type="button" data-action="store-bind-scenes" data-product="${escapeHtml(item.id)}">绑定场景码</button>`;
+        const promos = (item.promotions || []).filter(promo => promo?.url);
+        const field = (label, value) => `<dt>${label}</dt><dd>${value === undefined || value === null || value === "" ? "—" : value}</dd>`;
+        const paramLabels = [["manufacturer", "生产企业"], ["form", "产品剂型"], ["approvalNumber", "批准文号"], ["commonName", "药品通用名"], ["specification", "药品规格"]];
+        const paramFields = paramLabels.map(([key, label]) => field(label, params[key] ? escapeHtml(params[key]) : '<span class="tag warning">未同步</span>')).join("");
+        const showExtra = isRx || storeKindOf(item) === "otc";
+        const strategyValue = !isRx
+          ? `<span class="store-muted">仅处方药可绑定策略</span>`
+          : `<span class="store-drawer-strategy">${storeStrategyNames(item).length ? `<span class="store-strategy-list">${storeStrategyNames(item).map(name => `<span class="store-scene-chip store-strategy-chip">${escapeHtml(name)}</span>`).join("")}</span>` : '<span class="store-muted">未绑定</span>'}<button class="text-button" type="button" data-action="store-bind-strategies" data-product="${escapeHtml(item.id)}">策略绑定</button></span>`;
+        const sceneValue = `<span class="store-drawer-strategy">${scenes.length ? `<span class="store-scene-list">${scenes.map(scene => `<span class="store-scene-chip">${escapeHtml(scene.name)} · ${escapeHtml(scene.id)}</span>`).join("")}</span>` : '<span class="store-muted">暂未绑定场景码</span>'}${bindAction}</span>`;
+        const promoValue = promos.length
+          ? `<span class="store-promo-list">${promos.map(promo => `<a class="store-promo-link" href="${escapeHtml(promo.url)}" target="_blank" rel="noopener">${escapeHtml(storeSceneById(promo.sceneId)?.name || promo.sceneId)} · ${escapeHtml(promo.id)}</a>`).join("")}</span>`
+          : '<span class="store-muted">—</span>';
+        return `<div class="modal-backdrop store-drawer-backdrop" data-action="close-modal"><aside class="store-detail-drawer" role="dialog" aria-modal="true" aria-labelledby="store-product-title" data-dialog>
+          <header class="store-drawer-head"><h2 id="store-product-title">商品详情</h2><button class="store-drawer-close" type="button" data-action="close-modal">关闭</button></header>
+          <div class="store-drawer-body">
+            <h3 class="store-drawer-name">${escapeHtml(item.name)}</h3>
+            <div class="store-drawer-cover" aria-hidden="true">${escapeHtml(item.name.slice(0, 1))}</div>
+            <dl class="store-drawer-list">
+              ${field("商品业务类型", storeKindTag(item))}
+              ${field("商品类目", escapeHtml(item.category || "—"))}
+              ${field("商品来源", escapeHtml(item.source))}
+              ${field("店铺名称", escapeHtml(item.shopName))}
+              ${field("原商品 ID", `<span class="store-code">${escapeHtml(item.externalId)}</span>`)}
+              ${field("销售价（元）", `<span class="store-price">¥${Number(item.price).toFixed(2)}</span>`)}
+              ${field("库存", storeFormatStock(item.stock))}
+              ${field("商品状态", `<span class="tag ${item.status === "onsale" ? "success" : item.status === "soldout" ? "warning" : "neutral"}">${{ onsale: "销售中", soldout: "已售罄", warehouse: "仓库中" }[item.status]}</span>`)}
+              ${field("绑定租户", escapeHtml(storeTenantName(item.tenantId)))}
+              ${field("绑定状态", storeBindingMeta(item))}
+              ${field("策略绑定", strategyValue)}
+              ${field("绑定场景码", sceneValue)}
+              ${field("场景推广链接", promoValue)}
+              ${field("商品创建时间", escapeHtml(item.createdAt))}
+              ${field("最近同步时间", escapeHtml(item.syncedAt || "—"))}
+            </dl>
+            ${showExtra ? `<section class="store-drawer-section"><h3>更多商品资料</h3><dl class="store-drawer-list">${paramFields}</dl></section>` : ""}
+          </div>
+          <footer class="store-drawer-foot"><button class="btn" type="button" data-action="close-modal">返回</button></footer>
+        </aside></div>`;
+      }
+
+      function storeBindTenantModal() {
+        const item = storeProductById(state.storeBindProductId);
+        if (!item) return "";
+        const pending = state.storeOrders.filter(row => row.itemId === item.id && !row.tenantId).length;
+        return `<div class="modal-backdrop" data-action="close-modal"><section class="dialog dialog-store-bind" role="dialog" aria-modal="true" aria-labelledby="store-bind-tenant-title" data-dialog>
+          <header class="dialog-header"><h2 id="store-bind-tenant-title">绑定租户</h2><button class="dialog-close" type="button" data-action="close-modal" aria-label="关闭">${icon("x")}</button></header>
+          <form id="store-bind-tenant-form" class="dialog-body"><input type="hidden" name="productId" value="${escapeHtml(item.id)}" /><h3 class="store-dialog-product">${escapeHtml(item.name)}</h3>
+            <div class="field"><label for="store-bind-tenant"><span class="required">*</span>绑定租户</label><select id="store-bind-tenant" class="control" name="tenantId" required><option value="">请选择租户</option>${storeTenants.map(tenant => `<option value="${tenant.id}">${escapeHtml(tenant.name)}</option>`).join("")}</select></div>
+            <p class="store-warning-note">${icon("shield")}租户绑定后不可更改或解绑，请核对商品与租户后再确认。</p>
+            <p class="store-backfill-preview" data-store-backfill-preview hidden>${pending ? `保存后，${pending} 笔历史待确认明细将计入所选租户，保留原支付时间。` : ""}</p>
+          </form>
+          <footer class="dialog-footer"><button class="btn" type="button" data-action="close-modal">取消</button><button class="btn btn-primary" type="submit" form="store-bind-tenant-form">确认绑定</button></footer>
+        </section></div>`;
+      }
+
+      function storeBindScenesModal() {
+        const item = storeProductById(state.storeBindProductId);
+        if (!item) return "";
+        const candidates = storeScenes.filter(scene => scene.tenantId === item.tenantId && scene.enabled);
+        const selected = candidates.filter(scene => state.storeBindScenes.has(scene.id));
+        return `<div class="modal-backdrop" data-action="close-modal"><section class="dialog dialog-store-bind" role="dialog" aria-modal="true" aria-labelledby="store-bind-scenes-title" data-dialog>
+          <header class="dialog-header"><h2 id="store-bind-scenes-title">绑定场景码</h2><button class="dialog-close" type="button" data-action="close-modal" aria-label="关闭">${icon("x")}</button></header>
+          <form id="store-bind-scenes-form" class="dialog-body"><input type="hidden" name="productId" value="${escapeHtml(item.id)}" /><h3 class="store-dialog-product">${escapeHtml(item.name)}</h3>
+            <p class="store-tenant-line">绑定租户　<strong>${escapeHtml(storeTenantName(item.tenantId))}</strong></p>
+            <div class="store-scene-picker"><label for="store-scene-search">启用场景码（可多选）</label>
+              <div class="store-scene-selected" data-store-scene-selected>${selected.map(scene => `<span class="store-scene-chip">${escapeHtml(scene.name)} · ${escapeHtml(scene.id)}<button type="button" data-action="store-remove-scene" data-scene="${escapeHtml(scene.id)}" aria-label="移除${escapeHtml(scene.name)}">${icon("x")}</button></span>`).join("")}</div>
+              <div class="store-scene-search"><input id="store-scene-search" class="control" type="search" placeholder="搜索场景名称或场景码 ID" autocomplete="off" />${icon("search")}</div>
+              <div class="store-scene-options" role="group" aria-label="启用场景码">${candidates.map(scene => `<label class="store-scene-option" data-store-scene-option-text="${escapeHtml(`${scene.name} ${scene.id}`)}"><input type="checkbox" data-store-scene-option value="${escapeHtml(scene.id)}"${state.storeBindScenes.has(scene.id) ? " checked" : ""} /><span><strong>${escapeHtml(scene.name)}</strong><small>${escapeHtml(scene.id)} · ${escapeHtml(scene.project)}</small></span></label>`).join("") || '<p class="store-empty">该租户暂无启用的场景码。</p>'}</div>
+            </div>
+            <p class="store-scene-count" data-store-scene-count>已选 ${selected.length} 个场景</p>
+            <p class="store-inline-note">保存后为所选场景生成商品推广链接。</p>
+          </form>
+          <footer class="dialog-footer"><button class="btn" type="button" data-action="close-modal">取消</button><button class="btn btn-primary" type="submit" form="store-bind-scenes-form"${selected.length ? "" : " disabled"}>保存场景码</button></footer>
+        </section></div>`;
+      }
+
+      function syncStoreSceneBindingUI() {
+        const selected = storeScenes.filter(scene => state.storeBindScenes.has(scene.id));
+        const host = document.querySelector("[data-store-scene-selected]");
+        if (host) host.innerHTML = selected.map(scene => `<span class="store-scene-chip">${escapeHtml(scene.name)} · ${escapeHtml(scene.id)}<button type="button" data-action="store-remove-scene" data-scene="${escapeHtml(scene.id)}" aria-label="移除${escapeHtml(scene.name)}">${icon("x")}</button></span>`).join("");
+        const count = document.querySelector("[data-store-scene-count]");
+        if (count) count.textContent = `已选 ${selected.length} 个场景`;
+        const save = document.querySelector('[type="submit"][form="store-bind-scenes-form"]');
+        if (save) save.disabled = !selected.length;
+      }
+
+      function storeBindStrategiesModal() {
+        const item = storeProductById(state.storeBindProductId);
+        if (!item || !storeIsPrescription(item)) return "";
+        const selected = new Set(item.strategyIds || []);
+        return `<div class="modal-backdrop" data-action="close-modal"><section class="dialog dialog-store-bind" role="dialog" aria-modal="true" aria-labelledby="store-bind-strategies-title" data-dialog>
+          <header class="dialog-header"><h2 id="store-bind-strategies-title">策略绑定</h2><button class="dialog-close" type="button" data-action="close-modal" aria-label="关闭">${icon("x")}</button></header>
+          <form id="store-bind-strategies-form" class="dialog-body"><input type="hidden" name="productId" value="${escapeHtml(item.id)}" /><h3 class="store-dialog-product">${escapeHtml(item.name)}</h3>
+            <p class="store-tenant-line">商品类型　<strong>处方药</strong></p>
+            <div class="store-strategy-picker">
+              <div class="store-strategy-picker-head"><label>选择策略（可多选）</label><span data-store-strategy-count>已选 ${selected.size} 项</span></div>
+              <div class="store-strategy-options" role="group" aria-label="可绑定策略">
+                ${storeStrategies.map(strategy => storeStrategyOptionHtml(strategy, { checked: selected.has(strategy.id) })).join("")}
+              </div>
+            </div>
+            <p class="store-inline-note">仅处方药可绑定策略；鼠标悬停或点击「策略说明」可查看适用场景与运营避坑提示。</p>
+          </form>
+          <footer class="dialog-footer"><button class="btn" type="button" data-action="close-modal">取消</button><button class="btn btn-primary" type="submit" form="store-bind-strategies-form">保存策略</button></footer>
+        </section></div>`;
+      }
+
+      function storeBatchStrategiesModal() {
+        const items = state.storeProducts.filter(item => storeIsPrescription(item) && state.storeStrategySelected.has(item.id));
+        if (!items.length) return "";
+        return `<div class="modal-backdrop" data-action="close-modal"><section class="dialog dialog-store-bind" role="dialog" aria-modal="true" aria-labelledby="store-batch-strategies-title" data-dialog>
+          <header class="dialog-header"><h2 id="store-batch-strategies-title">批量绑定策略</h2><button class="dialog-close" type="button" data-action="close-modal" aria-label="关闭">${icon("x")}</button></header>
+          <form id="store-batch-strategies-form" class="dialog-body"><h3 class="store-dialog-product">已选 ${items.length} 件处方药</h3>
+            <div class="store-strategy-batch-list">${items.map(item => `<span class="store-scene-chip store-strategy-chip">${escapeHtml(item.name)}</span>`).join("")}</div>
+            <div class="store-strategy-picker">
+              <div class="store-strategy-picker-head"><label>选择要绑定的策略（可多选）</label><span data-store-strategy-count>已选 0 项</span></div>
+              <div class="store-strategy-options" role="group" aria-label="可批量绑定的策略">
+                ${storeStrategies.map(strategy => storeStrategyOptionHtml(strategy, { checked: false, batch: true })).join("")}
+              </div>
+            </div>
+            <p class="store-inline-note">勾选后将统一绑定到所选的 ${items.length} 件处方药，原有其他策略不受影响；鼠标悬停或点击「策略说明」可查看适用场景与运营避坑提示。</p>
+          </form>
+          <footer class="dialog-footer"><button class="btn" type="button" data-action="close-modal">取消</button><button class="btn btn-primary" type="submit" form="store-batch-strategies-form" disabled>保存绑定</button></footer>
+        </section></div>`;
+      }
+
+      function storeSyncModal() {
+        const shops = [...new Map(state.storeProducts.map(item => [item.shopId, item.shopName]))];
+        return `<div class="modal-backdrop" data-action="close-modal"><section class="dialog dialog-store-bind" role="dialog" aria-modal="true" aria-labelledby="store-sync-title" data-dialog>
+          <header class="dialog-header"><h2 id="store-sync-title">同步商品</h2><button class="dialog-close" type="button" data-action="close-modal" aria-label="关闭">${icon("x")}</button></header>
+          <form id="store-sync-form" class="dialog-body"><div class="field"><label for="store-sync-shop">同步范围</label><select id="store-sync-shop" class="control" name="shop"><option value="">全部已接入店铺</option>${shops.map(([id, name]) => `<option value="${escapeHtml(id)}">${escapeHtml(name)}</option>`).join("")}</select></div>
+            <p class="store-sync-note">${icon("refresh-cw")}同步主图、素材、类目等商品资料；保留 PSP 后台已配置的租户、场景码和服务策略绑定。</p>
+          </form>
+          <footer class="dialog-footer"><button class="btn" type="button" data-action="close-modal">取消</button><button class="btn btn-primary" type="submit" form="store-sync-form">开始同步</button></footer>
+        </section></div>`;
+      }
+
+      function storeOrderDetailModal() {
+        const row = state.storeOrders.find(item => item.key === state.orderDetailKey);
+        if (!row) return "";
+        const item = storeOrderItem(row);
+        const patient = storeOrderPatient(row);
+        const scene = storeOrderScene(row);
+        const refundLabel = row.refund >= row.paid && row.paid > 0 ? "全额退款" : row.refund > 0 ? "部分退款" : "未退款";
+        const field = (label, value, help = "") => `<div class="store-detail-field"><span>${label}${help ? `<small>${escapeHtml(help)}</small>` : ""}</span><strong>${value || "—"}</strong></div>`;
+        const afterSales = (row.afterSales || []).length ? `<section class="dialog-section"><h3>售后记录</h3><ul class="store-after-sales">${row.afterSales.map(record => `<li><span>售后单号 <strong>${escapeHtml(record.id)}</strong></span><span class="tag ${record.status === "SUCCESS" ? "success" : "warning"}">${escapeHtml({ WAIT_SELLER_AGREE: "待商家处理", WAIT_BUYER_RETURN_GOODS: "待买家退货", WAIT_SELLER_CONFIRM_GOODS: "待商家确认收货", SUCCESS: "退款成功" }[record.status] || record.status)}</span><small>更新时间 ${escapeHtml(record.updatedAt)}</small></li>`).join("")}</ul></section>` : `<section class="dialog-section"><h3>售后记录</h3><p class="store-muted">暂无售后记录</p></section>`;
+        const control = !row.patientId && row.tenantId && !row.identityConflict
+          ? `<button class="btn btn-primary" type="button" data-action="store-associate" data-order="${escapeHtml(row.key)}">关联患者</button>`
+          : row.identityConflict ? `<button class="btn btn-primary" type="button" data-action="store-identity-review" data-order="${escapeHtml(row.key)}">复核身份冲突</button>` : "";
+        return `<div class="modal-backdrop" data-action="close-modal"><section class="dialog dialog-store-order" role="dialog" aria-modal="true" aria-labelledby="store-order-title" data-dialog>
+          <header class="dialog-header"><h2 id="store-order-title">商品订单明细</h2><button class="dialog-close" type="button" data-action="close-modal" aria-label="关闭">${icon("x")}</button></header>
+          <div class="dialog-body"><div class="store-detail-head"><span class="store-product-tile">单</span><div><h3>${escapeHtml(item?.name || "未知商品")}</h3><p>${escapeHtml(row.tid)} · ${escapeHtml(row.oid)}</p></div><span class="tag ${row.tenantId ? "success" : "warning"}">${row.tenantId ? "已归属" : "待确认"}</span></div>
+            <section class="dialog-section"><h3>交易信息</h3><div class="store-detail-grid">
+              ${field("订单号", escapeHtml(row.tid))}${field("明细号", escapeHtml(row.oid))}${field("原商品 ID", escapeHtml(item?.externalId || "—"))}
+              ${field("商品来源", escapeHtml(item?.source || "—"))}${field("店铺名称", escapeHtml(item?.shopName || "—"))}${field("支付时间", escapeHtml(row.paidAt))}
+              ${field("买家授权手机号", storePhoneControl(row.buyerPhone, "买家授权手机号"))}${field("关联患者", escapeHtml(patient?.name || "—"))}${field("患者手机号", patient ? storePhoneControl(patient.phone, "患者手机号") : "—")}
+              ${field("患者关联状态", storePatientBindingTag(row))}${field("实付金额", `¥${Number(row.paid).toFixed(2)}`)}${field("退款金额", `¥${Number(row.refund).toFixed(2)}`)}
+              ${field("净额", `<strong>¥${(Number(row.paid) - Number(row.refund)).toFixed(2)}</strong>`)}${field("退款结果", refundLabel)}${field("注册激活", row.activationRequired ? (row.refund >= row.paid ? "未激活，订单已退款" : "待注册激活") : "无需激活")}
+            </div></section>
+            <section class="dialog-section"><h3>归属信息</h3><div class="store-detail-grid">
+              ${field("归属租户", escapeHtml(storeTenantName(row.tenantId)))}${field("场景归属规则", row.tenantId ? "首次注册场景码" : "下单时商品未绑定租户", row.tenantId ? "场景取付款时该患者在租户内的首次注册场景码。" : "绑定商品租户后可补归属。")}
+              ${field("归属项目", escapeHtml(scene?.project || "—"))}${field("归属场景名称", escapeHtml(scene?.name || "—"))}${field("场景码 ID", escapeHtml(scene?.id || "—"))}${field("推广场景码 ID", escapeHtml(row.promotionSceneId || "—"))}
+            </div>${row.manualAssociation ? `<p class="store-inline-note">关联操作人 ${escapeHtml(row.manualAssociation.operator)} · ${escapeHtml(row.manualAssociation.operatedAt)} · ${escapeHtml(row.manualAssociation.note)}</p>` : ""}</section>
+            ${row.identityConflict ? `<section class="dialog-section store-identity-summary"><h3>身份冲突</h3><p>支付时有赞账号绑定的患者与买家授权手机号对应的患者不一致，请由平台管理员核实实际服务对象。</p><button class="text-button" type="button" data-action="store-identity-review" data-order="${escapeHtml(row.key)}">查看复核依据</button></section>` : ""}
+            ${afterSales}
+          </div>
+          <footer class="dialog-footer"><button class="btn" type="button" data-action="close-modal">关闭</button>${control}</footer>
+        </section></div>`;
+      }
+
+      function storeAssociateModal() {
+        const row = state.storeOrders.find(item => item.key === state.storeAssociationOrderKey);
+        if (!row) return "";
+        const candidates = storePatients.filter(patient => patient.tenantId === row.tenantId);
+        return `<div class="modal-backdrop" data-action="close-modal"><section class="dialog dialog-store-bind" role="dialog" aria-modal="true" aria-labelledby="store-associate-title" data-dialog>
+          <header class="dialog-header"><h2 id="store-associate-title">关联患者</h2><button class="dialog-close" type="button" data-action="close-modal" aria-label="关闭">${icon("x")}</button></header>
+          <form id="store-associate-form" class="dialog-body"><input type="hidden" name="orderKey" value="${escapeHtml(row.key)}" /><div class="store-association-summary"><span>订单 ${escapeHtml(row.tid)} · ${escapeHtml(row.oid)}</span><strong>${escapeHtml(storeOrderItem(row)?.name || "")}</strong><small>归属租户 ${escapeHtml(storeTenantName(row.tenantId))}</small></div>
+            <div class="field"><label for="store-associate-patient"><span class="required">*</span>关联患者</label><select id="store-associate-patient" class="control" name="patientId" required><option value="">请选择本租户患者</option>${candidates.map(patient => `<option value="${escapeHtml(patient.id)}">${escapeHtml(patient.name)} · ${escapeHtml(storeMaskPhone(patient.phone))}</option>`).join("")}</select></div>
+            <div class="field"><label for="store-associate-note"><span class="required">*</span>关联依据</label><input id="store-associate-note" class="control" name="note" required maxlength="120" placeholder="例如已核对为家属代购" /></div>
+          </form>
+          <footer class="dialog-footer"><button class="btn" type="button" data-action="close-modal">取消</button><button class="btn btn-primary" type="submit" form="store-associate-form">保存关联</button></footer>
+        </section></div>`;
+      }
+
+      function storeIdentityModal() {
+        const row = state.storeOrders.find(item => item.key === state.storeIdentityOrderKey);
+        if (!row || !row.identityEvidence) return "";
+        const evidence = row.identityEvidence;
+        return `<div class="modal-backdrop" data-action="close-modal"><section class="dialog dialog-store-bind" role="dialog" aria-modal="true" aria-labelledby="store-identity-title" data-dialog>
+          <header class="dialog-header"><h2 id="store-identity-title">复核身份冲突</h2><button class="dialog-close" type="button" data-action="close-modal" aria-label="关闭">${icon("x")}</button></header>
+          <div class="dialog-body"><p class="store-identity-intro">有赞账号 <strong>${escapeHtml(row.buyerAccountId)}</strong> 下出现两条不同的患者身份，请确认本单实际服务对象。</p>
+            <div class="store-identity-compare"><article><span>支付时绑定的患者</span><strong>${escapeHtml(evidence.bindingPatient)}</strong><small>${escapeHtml(storeMaskPhone(evidence.bindingPhone))}</small></article><span class="store-identity-vs">VS</span><article><span>买家手机号匹配的患者</span><strong>${escapeHtml(evidence.phonePatient)}</strong><small>${escapeHtml(storeMaskPhone(evidence.phonePhone))}</small></article></div>
+            <p class="store-inline-note">确认后将本单关联至手机号匹配患者，并保留本次复核记录。</p>
+          </div>
+          <footer class="dialog-footer"><button class="btn" type="button" data-action="close-modal">暂不处理</button><button class="btn btn-primary" type="button" data-action="store-resolve-identity" data-order="${escapeHtml(row.key)}">以手机号匹配患者为准</button></footer>
+        </section></div>`;
+      }
+
       function renderModal() {
         if (state.modal === "home-shortcuts") return homeShortcutsModal();
         if (state.modal === "tag-primary") return tagEditorModal("primary");
@@ -1534,6 +2216,15 @@
         if (state.modal === "menu-child") return menuChildModal();
         if (state.modal === "patient") return patientModal();
         if (state.modal === "bot-card-settings") return botCardSettingsModal();
+        if (state.modal === "store-product") return storeProductDetailModal();
+        if (state.modal === "goods-bind-tenant") return storeBindTenantModal();
+        if (state.modal === "goods-bind-scenes") return storeBindScenesModal();
+        if (state.modal === "goods-bind-strategies") return storeBindStrategiesModal();
+        if (state.modal === "goods-batch-strategies") return storeBatchStrategiesModal();
+        if (state.modal === "goods-sync") return storeSyncModal();
+        if (state.modal === "mall-order") return storeOrderDetailModal();
+        if (state.modal === "mall-associate") return storeAssociateModal();
+        if (state.modal === "mall-identity") return storeIdentityModal();
         return "";
       }
 
@@ -1559,12 +2250,20 @@
       }
 
       function closeModal() {
+        hideStoreStrategyTip(true);
         if (state.modal === "account-disable") state.accountDisableId = null;
+        if (state.storeBindReturnModal) {
+          state.modal = state.storeBindReturnModal;
+          state.storeBindReturnModal = "";
+          render();
+          return;
+        }
         state.modal = null;
         render();
       }
 
       document.addEventListener("click", event => {
+        if (!event.target.closest?.(".store-strategy-tip-toggle")) hideStoreStrategyTip(true);
         if (event.target.matches(".modal-backdrop[data-action='close-modal']")) { closeModal(); return; }
         const openTenantAdminPicker = document.querySelector("[data-tenant-admin-picker][open]");
         if (openTenantAdminPicker && !event.target.closest("[data-tenant-admin-picker]")) openTenantAdminPicker.removeAttribute("open");
@@ -1810,6 +2509,121 @@
         if (target.dataset.menuAdd) { state.menuParentId = target.dataset.menuAdd; state.modal = "menu-child"; render(); return; }
         if (target.dataset.menuSwitch) { const id = target.dataset.menuSwitch; state.menuEnabled[id] = !state.menuEnabled[id]; notify(`菜单已${state.menuEnabled[id] ? "启用" : "停用"}`); render(); return; }
         switch (target.dataset.action) {
+          case "store-sync-dialog": state.modal = "goods-sync"; render(); break;
+          case "store-goods-reset":
+            Object.assign(state, { goodsQuery: "", goodsPlatform: "", goodsShop: "", goodsKind: "", goodsStatus: "", goodsBinding: "", goodsTenant: "", goodsStrategy: "", goodsTarget: "" });
+            state.storeStrategySelected = new Set();
+            render();
+            break;
+          case "store-order-reset":
+            Object.assign(state, { orderQuery: "", orderItem: "", orderTenant: "", orderStatus: "", orderScene: "", orderPatientBinding: "", orderRefund: "", orderFrom: "", orderTo: "" });
+            render();
+            break;
+          case "store-clear-target": state.goodsTarget = ""; render(); break;
+          case "store-product-detail":
+            state.modalProductId = target.dataset.product;
+            state.modal = "store-product";
+            render();
+            break;
+          case "store-bind-tenant": {
+            const item = storeProductById(target.dataset.product);
+            if (!item || item.tenantId) break;
+            state.storeBindProductId = item.id;
+            state.storeBindReturnModal = state.modal === "store-product" ? "store-product" : "";
+            state.modal = "goods-bind-tenant";
+            render();
+            break;
+          }
+          case "store-bind-scenes": {
+            const item = storeProductById(target.dataset.product);
+            if (!item?.tenantId) break;
+            state.storeBindProductId = item.id;
+            state.storeBindReturnModal = state.modal === "store-product" ? "store-product" : "";
+            state.storeBindScenes = new Set(item.sceneIds || []);
+            state.storeBindSceneQuery = "";
+            state.modal = "goods-bind-scenes";
+            render();
+            break;
+          }
+          case "store-remove-scene":
+            state.storeBindScenes.delete(target.dataset.scene);
+            render();
+            break;
+          case "store-toggle-strategy-tip": {
+            if (storeTipPinned === target && storeTipTrigger === target) {
+              hideStoreStrategyTip(true);
+            } else {
+              storeTipPinned = target;
+              showStoreStrategyTip(target);
+            }
+            break;
+          }
+          case "store-bind-strategies": {
+            const item = storeProductById(target.dataset.product);
+            if (!item || !storeIsPrescription(item)) break;
+            state.storeBindProductId = item.id;
+            state.storeBindReturnModal = state.modal === "store-product" ? "store-product" : "";
+            state.storeBindStrategies = new Set(item.strategyIds || []);
+            state.modal = "goods-bind-strategies";
+            render();
+            break;
+          }
+          case "store-batch-strategies": {
+            const items = state.storeProducts.filter(item => storeIsPrescription(item) && state.storeStrategySelected.has(item.id));
+            if (!items.length) { notify("请先勾选需要绑定策略的处方药"); break; }
+            state.modal = "goods-batch-strategies";
+            render();
+            break;
+          }
+          case "store-clear-strategy-selection":
+            state.storeStrategySelected = new Set();
+            render();
+            break;
+          case "store-order-detail":
+            state.orderDetailKey = target.dataset.order;
+            state.modal = "mall-order";
+            render();
+            break;
+          case "store-order-bind-product": {
+            const row = state.storeOrders.find(item => item.key === target.dataset.order);
+            if (!row) break;
+            state.goodsTarget = row.itemId;
+            state.modal = null;
+            Object.assign(state, { goodsQuery: "", goodsPlatform: "", goodsShop: "", goodsStatus: "", goodsBinding: "", goodsTenant: "" });
+            navigate("goods");
+            break;
+          }
+          case "store-associate":
+            state.storeAssociationOrderKey = target.dataset.order;
+            state.modal = "mall-associate";
+            render();
+            break;
+          case "store-identity-review":
+            state.storeIdentityOrderKey = target.dataset.order;
+            state.modal = "mall-identity";
+            render();
+            break;
+          case "store-resolve-identity": {
+            const row = state.storeOrders.find(item => item.key === target.dataset.order);
+            if (!row?.identityEvidence) break;
+            const patient = storePatients.find(item => item.phone === row.identityEvidence.phonePhone);
+            if (patient) row.patientId = patient.id;
+            row.identityConflict = false;
+            row.manualAssociation = { operator: "管理员", operatedAt: currentTimestamp(), note: "身份冲突复核：以买家授权手机号匹配患者为准" };
+            state.modal = null;
+            notify("身份冲突已复核，订单患者已更新");
+            render();
+            break;
+          }
+          case "store-reveal-phone": {
+            const show = target.getAttribute("aria-pressed") === "false";
+            const number = target.closest(".detail-phone")?.querySelector(".detail-phone-number");
+            if (!number) break;
+            number.textContent = show ? target.dataset.phone : storeMaskPhone(target.dataset.phone);
+            target.setAttribute("aria-pressed", String(show));
+            target.textContent = show ? "隐藏" : "查看";
+            break;
+          }
           case "collapse": state.collapsed = !state.collapsed; render(); break;
           case "font-size": state.fontMedium = !state.fontMedium; notify(`已切换为${state.fontMedium ? "中号" : "小号"}字体`); render(); break;
           case "language": notify("当前原型保留中文界面"); break;
@@ -2158,6 +2972,23 @@
         }
       });
 
+      document.addEventListener("mouseover", event => {
+        const trigger = event.target.closest?.(".store-strategy-tip-toggle");
+        if (trigger) showStoreStrategyTip(trigger);
+      });
+      document.addEventListener("mouseout", event => {
+        const trigger = event.target.closest?.(".store-strategy-tip-toggle");
+        if (trigger && !trigger.contains(event.relatedTarget) && storeTipPinned !== trigger) hideStoreStrategyTip();
+      });
+      document.addEventListener("focusin", event => {
+        const trigger = event.target.closest?.(".store-strategy-tip-toggle");
+        if (trigger) showStoreStrategyTip(trigger);
+      });
+      document.addEventListener("focusout", event => {
+        const trigger = event.target.closest?.(".store-strategy-tip-toggle");
+        if (trigger && storeTipPinned !== trigger) hideStoreStrategyTip();
+      });
+
       document.addEventListener("change", event => {
         if (event.target.matches("[data-chat-tenant-filter]")) {
           const tenant = event.target.value;
@@ -2230,6 +3061,136 @@
         event.preventDefault();
         const form = event.target;
         const data = new FormData(form);
+        if (form.dataset.form === "goods-filter") {
+          state.goodsQuery = String(data.get("query") || "");
+          state.goodsPlatform = String(data.get("platform") || "");
+          state.goodsShop = String(data.get("shop") || "");
+          state.goodsKind = String(data.get("kind") || "");
+          state.goodsStatus = String(data.get("status") || "");
+          state.goodsBinding = String(data.get("binding") || "");
+          state.goodsTenant = String(data.get("tenant") || "");
+          state.goodsStrategy = String(data.get("strategy") || "");
+          state.goodsTarget = "";
+          state.storeStrategySelected = new Set();
+          render();
+          return;
+        }
+        if (form.dataset.form === "order-filter") {
+          state.orderQuery = String(data.get("query") || "");
+          state.orderItem = String(data.get("item") || "");
+          state.orderTenant = String(data.get("tenant") || "");
+          state.orderStatus = String(data.get("status") || "");
+          state.orderScene = String(data.get("scene") || "");
+          state.orderPatientBinding = String(data.get("patientBinding") || "");
+          state.orderRefund = String(data.get("refund") || "");
+          state.orderFrom = String(data.get("from") || "");
+          state.orderTo = String(data.get("to") || "");
+          render();
+          return;
+        }
+        if (form.id === "store-bind-tenant-form") {
+          const item = storeProductById(String(data.get("productId") || ""));
+          const tenantId = String(data.get("tenantId") || "");
+          if (!item || item.tenantId || !storeTenants.some(tenant => tenant.id === tenantId)) return;
+          item.tenantId = tenantId;
+          const pending = state.storeOrders.filter(row => row.itemId === item.id && !row.tenantId);
+          pending.forEach(row => { row.tenantId = tenantId; });
+          state.modal = state.storeBindReturnModal || null;
+          state.storeBindReturnModal = "";
+          notify(`租户绑定已保存${pending.length ? `，并补归属 ${pending.length} 笔订单明细` : ""}`);
+          render();
+          return;
+        }
+        if (form.id === "store-bind-scenes-form") {
+          const item = storeProductById(String(data.get("productId") || ""));
+          if (!item?.tenantId) return;
+          const candidates = storeScenes.filter(scene => scene.tenantId === item.tenantId && scene.enabled);
+          const sceneIds = candidates.map(scene => scene.id).filter(id => state.storeBindScenes.has(id));
+          if (!sceneIds.length) { notify("请选择当前租户下已启用的场景码"); return; }
+          item.sceneIds = sceneIds;
+          item.promotions = storePromotionRecords(item, sceneIds, item.promotions || []);
+          state.modal = state.storeBindReturnModal || null;
+          state.storeBindReturnModal = "";
+          notify(`场景码已保存，已生成 ${sceneIds.length} 个推广链接`);
+          render();
+          return;
+        }
+        if (form.id === "store-bind-strategies-form") {
+          const item = storeProductById(String(data.get("productId") || ""));
+          if (!item || !storeIsPrescription(item)) { notify("仅处方药可绑定策略"); return; }
+          const validIds = new Set(storeStrategies.map(strategy => strategy.id));
+          const strategyIds = data.getAll("strategy").map(String).filter(id => validIds.has(id));
+          item.strategyIds = strategyIds;
+          state.modal = state.storeBindReturnModal || null;
+          state.storeBindReturnModal = "";
+          notify(strategyIds.length ? `策略已保存：${storeStrategyNames(item).join("、")}` : "已清空该商品的策略绑定");
+          render();
+          return;
+        }
+        if (form.id === "store-batch-strategies-form") {
+          const items = state.storeProducts.filter(item => storeIsPrescription(item) && state.storeStrategySelected.has(item.id));
+          if (!items.length) { state.modal = null; render(); return; }
+          const validIds = new Set(storeStrategies.map(strategy => strategy.id));
+          const strategyIds = data.getAll("strategy").map(String).filter(id => validIds.has(id));
+          if (!strategyIds.length) { notify("请至少选择 1 项策略"); return; }
+          items.forEach(item => { item.strategyIds = Array.from(new Set([...(item.strategyIds || []), ...strategyIds])); });
+          const names = storeStrategies.filter(strategy => strategyIds.includes(strategy.id)).map(strategy => strategy.name).join("、");
+          state.storeStrategySelected = new Set();
+          state.modal = null;
+          notify(`已为 ${items.length} 件处方药绑定策略：${names}`);
+          render();
+          return;
+        }
+        if (form.id === "store-sync-form") {
+          const shopId = String(data.get("shop") || "");
+          const syncedAt = currentTimestamp();
+          const matches = state.storeProducts.filter(item => !shopId || item.shopId === shopId);
+          matches.forEach(item => { item.syncedAt = syncedAt; });
+          const catalogProduct = {
+            id: "YZ-DEMO-06",
+            name: "陪诊资料服务",
+            kind: "other",
+            type: "服务商品",
+            source: "有赞",
+            platform: "youzan",
+            shopName: "处方药261130",
+            shopId: "217679509",
+            externalId: "YZ-DEMO-06",
+            code: "PSP-DEMO-006",
+            price: 9.9,
+            stock: 100,
+            status: "onsale",
+            tenantId: "",
+            sceneIds: [],
+            group: "陪诊服务",
+            createdAt: "2026-12-04 09:30:00",
+            syncedAt,
+            active: true,
+            strategyIds: [],
+            promotions: []
+          };
+          const known = state.storeProducts.some(item => item.id === catalogProduct.id);
+          const shopMatched = !shopId || catalogProduct.shopId === shopId;
+          if (!known && shopMatched) state.storeProducts.splice(5, 0, catalogProduct);
+          state.storeSyncedAt = syncedAt;
+          state.modal = null;
+          notify(`同步完成，新增 ${!known && shopMatched ? 1 : 0} 件，更新 ${matches.length} 件`);
+          render();
+          return;
+        }
+        if (form.id === "store-associate-form") {
+          const row = state.storeOrders.find(item => item.key === String(data.get("orderKey") || ""));
+          const patient = storePatients.find(item => item.id === String(data.get("patientId") || "") && item.tenantId === row?.tenantId);
+          const note = String(data.get("note") || "").trim();
+          if (!row || !patient || !note) { notify("请选择患者并填写关联依据"); return; }
+          row.patientId = patient.id;
+          row.identityConflict = false;
+          row.manualAssociation = { operator: "管理员", operatedAt: currentTimestamp(), note };
+          state.modal = null;
+          notify("患者已关联");
+          render();
+          return;
+        }
         if (form.id === "home-shortcuts-form") {
           if (!state.homeShortcutDraft.size) {
             notify("请至少选择 1 个常用功能");
@@ -2459,6 +3420,51 @@
       });
 
       document.addEventListener("change", event => {
+        if (event.target.matches("[data-store-strategy-check]")) {
+          if (event.target.checked) state.storeStrategySelected.add(event.target.value);
+          else state.storeStrategySelected.delete(event.target.value);
+          syncStoreStrategySelectionUI();
+          return;
+        }
+        if (event.target.matches("[data-store-strategy-all]")) {
+          const selectable = filteredStoreProducts().filter(storeIsPrescription);
+          if (event.target.checked) selectable.forEach(item => state.storeStrategySelected.add(item.id));
+          else selectable.forEach(item => state.storeStrategySelected.delete(item.id));
+          syncStoreStrategySelectionUI();
+          return;
+        }
+        if (event.target.matches("[data-store-batch-strategy-option]")) {
+          const form = event.target.closest("#store-batch-strategies-form");
+          const submit = document.querySelector('[type="submit"][form="store-batch-strategies-form"]');
+          if (submit) submit.disabled = !form?.querySelectorAll("[data-store-batch-strategy-option]:checked").length;
+        }
+        if (event.target.matches("[data-store-strategy-option]")) {
+          const option = event.target.closest(".store-strategy-option");
+          if (option) option.classList.toggle("is-selected", event.target.checked);
+          const form = event.target.closest("form");
+          const count = form?.querySelectorAll("[data-store-strategy-option]:checked").length || 0;
+          const label = form?.querySelector("[data-store-strategy-count]");
+          if (label) label.textContent = `已选 ${count} 项`;
+          return;
+        }
+        if (event.target.matches("[data-store-scene-option]")) {
+          if (event.target.checked) state.storeBindScenes.add(event.target.value);
+          else state.storeBindScenes.delete(event.target.value);
+          syncStoreSceneBindingUI();
+          return;
+        }
+        if (event.target.id === "store-bind-tenant") {
+          const form = event.target.form;
+          const item = storeProductById(String(form?.elements.productId?.value || ""));
+          const preview = form?.querySelector("[data-store-backfill-preview]");
+          const tenant = storeTenants.find(entry => entry.id === event.target.value);
+          const pending = state.storeOrders.filter(row => row.itemId === item?.id && !row.tenantId).length;
+          if (preview) {
+            preview.hidden = !tenant || !pending;
+            preview.textContent = tenant && pending ? `保存后，${pending} 笔历史待确认明细将计入「${tenant.name}」，保留原支付时间。` : "";
+          }
+          return;
+        }
         if (event.target.matches("[data-material-upload]")) {
           const file = event.target.files?.[0];
           const type = event.target.dataset.materialUpload;
@@ -2538,6 +3544,14 @@
       });
 
       document.addEventListener("input", event => {
+        if (event.target.id === "store-scene-search") {
+          const query = event.target.value.trim().toLowerCase();
+          state.storeBindSceneQuery = event.target.value;
+          document.querySelectorAll("[data-store-scene-option-text]").forEach(option => {
+            option.hidden = Boolean(query) && !option.dataset.storeSceneOptionText.toLowerCase().includes(query);
+          });
+          return;
+        }
         if (event.target.id === "chat-project-search") {
           const query = event.target.value.trim().toLowerCase();
           state.chatProjectSearchQuery = event.target.value;

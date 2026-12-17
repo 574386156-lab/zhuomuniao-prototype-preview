@@ -25,6 +25,7 @@
     <symbol id="med-icon-photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.4"/><path d="m3.5 17 5-4 3.4 2.9 4.8-5 3.8 4.3"/></symbol>
     <symbol id="med-icon-edit" viewBox="0 0 24 24"><path d="m4 15-.7 4.3 4.3-.7L19.2 7a1.6 1.6 0 0 0 0-2.3l-.1-.1a1.6 1.6 0 0 0-2.3 0L5 16.2m9-9 3.5 3.5"/></symbol>
     <symbol id="med-icon-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="med-icon-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="med-icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   </svg>
   <main class="med-app">
@@ -40,7 +41,7 @@
     </nav>
     <div id="med-content" tabindex="-1"></div>
     <footer id="med-add-plan-footer" hidden>
-      <button type="button" class="med-btn strong" data-action="new-plan"><span aria-hidden="true">+</span> 添加用药</button>
+      <button type="button" class="med-btn strong" data-action="new-plan"><span aria-hidden="true">+</span> 新建用药计划</button>
     </footer>
   </main>
   <dialog id="med-dialog" aria-labelledby="dialog-title"></dialog>
@@ -52,6 +53,81 @@
         <button type="submit" class="med-btn text" disabled>确认</button>
       </header>
       <div class="frequency-options" role="radiogroup" aria-labelledby="frequency-title"></div>
+    </form>
+  </dialog>
+  <dialog id="med-dosage-dialog" aria-labelledby="dosage-title">
+    <form class="frequency-picker-form">
+      <header class="frequency-picker-head">
+        <button type="button" class="med-btn text" data-dosage-cancel>取消</button>
+        <h2 id="dosage-title">选择药品剂型</h2>
+        <button type="submit" class="med-btn text" disabled>确认</button>
+      </header>
+      <div class="dosage-sheet-body">
+        <p class="dosage-hint">选择剂型后会自动带入单次用量的单位</p>
+        <div class="dosage-options" role="radiogroup" aria-labelledby="dosage-title"></div>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="med-meal-dialog" aria-labelledby="meal-title">
+    <form class="frequency-picker-form">
+      <header class="frequency-picker-head">
+        <button type="button" class="med-btn text" data-meal-cancel>取消</button>
+        <h2 id="meal-title">餐前 / 餐后</h2>
+        <button type="submit" class="med-btn text" disabled>确认</button>
+      </header>
+      <div class="frequency-options meal-options" role="radiogroup" aria-labelledby="meal-title"></div>
+    </form>
+  </dialog>
+  <dialog id="med-routine-dialog" aria-labelledby="routine-title">
+    <form class="routine-form">
+      <header class="frequency-picker-head routine-head">
+        <button type="button" class="med-btn text" data-routine-cancel>取消</button>
+        <h2 id="routine-title">我的全局作息</h2>
+        <button type="submit" class="med-btn text">保存</button>
+      </header>
+      <div class="routine-body">
+        <p class="routine-desc">常规频次会默认使用这里的作息时间生成服药提醒，保存后统一生效。</p>
+        <div class="routine-fields">
+          <label class="routine-field"><span>早晨</span><input type="hidden" name="morning" value="08:00"><button type="button" class="routine-time-btn" data-action="pick-routine-time" data-name="morning">08:00</button></label>
+          <label class="routine-field"><span>午间</span><input type="hidden" name="noon" value="13:00"><button type="button" class="routine-time-btn" data-action="pick-routine-time" data-name="noon">13:00</button></label>
+          <label class="routine-field"><span>晚间</span><input type="hidden" name="evening" value="20:00"><button type="button" class="routine-time-btn" data-action="pick-routine-time" data-name="evening">20:00</button></label>
+          <label class="routine-field"><span>睡前</span><input type="hidden" name="night" value="22:00"><button type="button" class="routine-time-btn" data-action="pick-routine-time" data-name="night">22:00</button></label>
+        </div>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="med-date-dialog" aria-labelledby="date-picker-title">
+    <form class="time-picker-form">
+      <header class="frequency-picker-head">
+        <button type="button" class="med-btn text" data-date-cancel>取消</button>
+        <h2 id="date-picker-title">选择开始时间</h2>
+        <button type="submit" class="med-btn text">确认</button>
+      </header>
+      <div class="time-picker-body">
+        <div class="time-picker-preview"><span data-date-preview></span></div>
+        <div class="date-picker-columns">
+          <div class="time-wheel" role="listbox" aria-label="年" data-date-years></div>
+          <div class="time-wheel" role="listbox" aria-label="月" data-date-months></div>
+          <div class="time-wheel" role="listbox" aria-label="日" data-date-days></div>
+        </div>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="med-time-dialog" aria-labelledby="time-picker-title">
+    <form class="time-picker-form">
+      <header class="frequency-picker-head">
+        <button type="button" class="med-btn text" data-time-cancel>取消</button>
+        <h2 id="time-picker-title">选择时间</h2>
+        <button type="submit" class="med-btn text">确认</button>
+      </header>
+      <div class="time-picker-body">
+        <div class="time-picker-preview"><span data-time-preview>08:00</span></div>
+        <div class="time-picker-columns">
+          <div class="time-wheel" role="listbox" aria-label="小时" data-time-hours></div>
+          <span class="time-colon" aria-hidden="true">:</span>
+          <div class="time-wheel" role="listbox" aria-label="分钟" data-time-minutes></div>
+        </div>
+      </div>
     </form>
   </dialog>
   <dialog id="med-unit-dialog" aria-labelledby="med-unit-title">

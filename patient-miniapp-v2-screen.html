@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>患者助手</title>
+  <base href="https://prototype-center-2d7e41.gitlab.io/versions/patient-miniapp-upgrade/prototypes/multi-service/">
+  <link rel="stylesheet" href="../unjoined/prototype.css?v=20261127-6">
+  <link rel="stylesheet" href="multi.css?v=53">
+  <script src="core.js?v=10" defer></script>
+  <script src="health.js?v=26" defer></script>
+  <script src="metric-recording.js?v=13" defer></script>
+  <script src="followup.js?v=13" defer></script>
+  <script src="medication.js?v=10" defer></script>
+  <script src="records.js?v=11" defer></script>
+  <script src="profile.js?v=4" defer></script>
+  <script src="../single-service/single.js?v=8" defer></script>
+  <script src="app.js?v=9" defer></script>
+</head>
+<body>
+  <div class="app multi-app" id="app" data-theme="mint" data-page="home">
+    <header class="app-header">
+      <div class="status-bar" aria-hidden="true">
+        <time id="status-time" datetime="">9:41</time>
+        <img src="../unjoined/assets/ios-status-icons.svg" width="84" height="14" alt="">
+      </div>
+      <button class="back" type="button" aria-label="返回上一页" hidden>
+        <img src="../unjoined/assets/back-icon.png" alt="">
+        <img class="daily-summary-back" src="assets/summary-back.png" alt="">
+        <span class="calendar-back-label" aria-hidden="true">返回</span>
+      </button>
+      <h1 id="page-title" tabindex="-1">卓睦鸟健康助手</h1>
+      <button class="daily-summary-close" type="button" data-action="close-daily-summary" aria-label="关闭每日小结">
+        <img src="assets/summary-close.png" alt="">
+      </button>
+      <div class="mini-program" aria-hidden="true">
+        <span><img src="../unjoined/assets/mini-program-more.png" width="22" height="15" alt=""></span>
+        <span><img src="../unjoined/assets/mini-program-close.png" width="22" height="22" alt=""></span>
+      </div>
+    </header>
+    <main id="screen"></main>
+    <nav class="tabs" id="tabs" aria-label="主导航" hidden></nav>
+    <footer class="page-footer footer--mint" id="page-footer" hidden></footer>
+    <div class="home-indicator" aria-hidden="true"></div>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </div>
+  <dialog class="sheet multi-sheet" id="sheet" aria-labelledby="sheet-title"></dialog>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('link');
+      style.rel = 'stylesheet';
+      style.href = new URL('./patient-miniapp-v2-patch.css', location.href).href;
+      document.head.appendChild(style);
+      const script = document.createElement('script');
+      script.src = new URL('./patient-miniapp-v2-patch.js', location.href).href;
+      document.body.appendChild(script);
+    });
+  </script>
+</body>
+</html>

@@ -22,7 +22,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .mini-app[data-page="medications"] .mini-bar { font-weight: 500; }
 .mini-app[data-page="medications"] .mini-back { font-weight: 400; }
 .mini-module-frame { display: block; width: 100%; height: 100%; border: 0; background: #fbfefb; }
-.mini-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 3px 6px max(3px, env(safe-area-inset-bottom)); background: #fcfefc; border-top: 1px solid var(--mini-line); }
+.mini-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 3px 6px max(3px, env(safe-area-inset-bottom)); background: #fcfefc; border-top: 1px solid var(--mini-line); }
 .mini-tabs button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 50px; padding: 0; border: 0; border-radius: 14px; background: none; color: var(--mini-sub); font-size: 12px; }
 .mini-tabs button[aria-current="page"] { color: #086d5b; font-weight: 650; background: #edf8f2; }
 .mini-button { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; padding: 6px 14px; border: 1px solid var(--mini-line); border-radius: 12px; background: white; color: #146d5d; font-weight: 600; text-decoration: none; }

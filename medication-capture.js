@@ -3,11 +3,17 @@
 
   const examples = {
     'example-a': {letter: 'A', name: '示例药 A（虚构）', formUnit: '片', tint: '#0879aa', light: '#e5f8fc', dark: '#145974'},
-    'example-b': {letter: 'B', name: '示例药 B（虚构）', formUnit: '粒', tint: '#c2713e', light: '#fdf0e3', dark: '#924f2a'}
+    'example-b': {letter: 'B', name: '示例药 B（虚构）', formUnit: '粒', tint: '#c2713e', light: '#fdf0e3', dark: '#924f2a'},
+    'example-c': {letter: 'C', name: '示例药 C（虚构）', formUnit: '袋', tint: '#3b7d4f', light: '#e8f4ea', dark: '#23553a'},
+    'example-d': {letter: 'D', name: '示例药 D（虚构）', formUnit: '毫升', tint: '#7c5cbf', light: '#f0eafa', dark: '#523c86'},
+    'example-e': {letter: 'E', name: '示例药 E（虚构）', formUnit: '克', tint: '#b35c7a', light: '#fbeaf0', dark: '#7d3852'}
   };
   const prescription = [
-    {drugId: 'example-a', dose: 1, unit: '片', times: ['08:00', '20:00'], days: 3},
-    {drugId: 'example-b', dose: 1, unit: '粒', times: ['08:00', '13:00', '20:00'], days: 7}
+    {drugId: 'example-a', dose: 1, unit: '片', times: ['08:00', '13:00', '20:00'], days: 3, meal: '餐后'},
+    {drugId: 'example-b', dose: 2, unit: '粒', times: ['08:00', '20:00'], days: 7, meal: '餐前'},
+    {drugId: 'example-c', dose: 1, unit: '袋', days: 5, meal: '餐前'},
+    {drugId: 'example-d', dose: 10, unit: '毫升', times: ['08:00', '12:00', '16:00', '20:00', '00:00', '04:00'], frequency: 'Q4h', firstTime: '08:00', days: 3, meal: '餐后'},
+    {drugId: 'example-e', unit: '克', times: ['20:00'], days: 14, meal: '餐后'}
   ];
   const pictures = new Map();
   const maxFileBytes = 20 * 1024 * 1024;
@@ -90,7 +96,8 @@
 
   function prescriptionImage() {
     if (pictures.has('prescription')) return pictures.get('prescription');
-    const paper = canvas(520, 390);
+    const height = 120 + prescription.length * 102 + 70;
+    const paper = canvas(520, height);
     const ctx = paper.getContext('2d');
     ctx.fillStyle = '#edf1f4';
     ctx.fillRect(0, 0, paper.width, paper.height);
@@ -99,7 +106,7 @@
     ctx.shadowColor = '#182f443c';
     ctx.shadowBlur = 12;
     ctx.shadowOffsetY = 5;
-    ctx.fillRect(30, 22, 460, 346);
+    ctx.fillRect(30, 22, 460, height - 44);
     ctx.restore();
 
     ctx.fillStyle = '#193850';
@@ -119,8 +126,15 @@
       ctx.fillText(example.name, 60, y + 22);
       ctx.fillStyle = '#223f53';
       ctx.font = '500 19px "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillText('每次 ' + item.dose + ' ' + item.unit + ' · 每日 ' + item.times.length + ' 次 · 共 ' + item.days + ' 天', 60, y + 52);
-      ctx.fillText(item.times.join('    '), 60, y + 78);
+      const interval = item.frequency && item.frequency.startsWith('Q') && item.frequency !== 'QD';
+      const doseText = item.dose ? '每次 ' + item.dose + ' ' + item.unit : '单次用量待核对';
+      const timing = interval
+        ? '每 ' + item.frequency.slice(1, -1) + ' 小时 · 共 ' + item.days + ' 天'
+        : item.times?.length ? '每日 ' + item.times.length + ' 次 · 共 ' + item.days + ' 天' : '用药频次待核对';
+      ctx.fillText(doseText + ' · ' + timing, 60, y + 52);
+      ctx.fillText((interval ? '首次 ' + item.firstTime + ' · 按间隔推算'
+        : item.times?.length ? item.times.join('    ') : '请补充用法') +
+        (item.meal ? ' · ' + item.meal : ''), 60, y + 78);
     });
 
     const image = paper.toDataURL('image/webp', 0.9);
@@ -196,7 +210,7 @@
     const payload = payloadOf(data);
     if (payload === payloadOf(prescriptionImage())) {
       return {kind: 'prescription', image, items: prescription.map(item => ({
-        ...item, times: item.times.slice(), name: examples[item.drugId].name,
+        ...item, times: item.times ? item.times.slice() : [], name: examples[item.drugId].name,
         image: packageImage(item.drugId), source: 'ocr'
       }))};
     }

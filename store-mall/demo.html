@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>商城管理 · 独立演示</title>
+  <link rel="stylesheet" href="./store-mall.css">
+  <style>
+    html, body { margin: 0; height: 100%; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+    body { display: grid; grid-template-rows: 48px minmax(0, 1fr); }
+    .demo-bar { display: flex; align-items: center; gap: 16px; padding: 0 20px; border-bottom: 1px solid #e6ebf1; background: #fff; font-size: 13px; }
+    .demo-bar a { color: #64748b; text-decoration: none; padding: 6px 10px; border-radius: 6px; }
+    .demo-bar a.is-active { color: #0365bf; background: #eef6ff; }
+  </style>
+</head>
+<body>
+  <nav class="demo-bar"><strong style="color:#17324f">商城管理独立演示</strong><a href="#goods" data-mode="goods">商品归属管理</a><a href="#mall-orders" data-mode="orders">商品订单明细</a><a href="#mall-sales" data-mode="sales">商品销售统计</a></nav>
+  <div id="store-mall-host" data-store-mode="goods"></div>
+  <script>
+    (function () {
+      function sync() {
+        var host = document.getElementById('store-mall-host');
+        var mode = location.hash === '#mall-orders' ? 'orders' : location.hash === '#mall-sales' ? 'sales' : 'goods';
+        host.dataset.storeMode = mode;
+        document.querySelectorAll('.demo-bar a').forEach(function (link) {
+          link.classList.toggle('is-active', link.dataset.mode === mode);
+        });
+      }
+      window.addEventListener('hashchange', sync);
+      document.addEventListener('DOMContentLoaded', sync);
+    })();
+  </script>
+  <script src="./store-mall.js"></script>
+</body>
+</html>

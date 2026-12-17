@@ -200,7 +200,8 @@
     const quantity = decimal(input.quantity, '购药总量');
     const prescription = input.prescription ? regimen(input.prescription) : null;
     const serviceId = String(input.serviceId || '').trim() || undefined;
-    return put(base + '/orders', {id: id(), drugId: input.drugId, quantity, prescription, status: 'ordered', createdAt: Date.now(), serviceId});
+    return put(base + '/orders', {id: id(), drugId: input.drugId, quantity, prescription, status: 'ordered',
+      createdAt: Date.now(), serviceId, deliveryStatus: input.signed ? 'signed' : undefined});
   }
   function receive(pid, orderId) {
     const base = patient(pid);
@@ -228,8 +229,8 @@
       specification: String(input.specification || '').trim(), remindersEnabled: input.remindersEnabled !== false};
   }
   function scheduleSnapshot(plan, from) {
-    const {name, unit, dose, times, startDate, endDate, image, scheduleOnly, frequency, firstTime} = plan;
-    return {from, name, unit, dose, times, startDate, endDate, image, scheduleOnly, frequency, firstTime};
+    const {name, unit, dose, times, startDate, endDate, image, meal, specification, scheduleOnly, frequency, firstTime} = plan;
+    return {from, name, unit, dose, times, startDate, endDate, image, meal, specification, scheduleOnly, frequency, firstTime};
   }
   function readSchedule(plan, row) {
     // Legacy snapshots have fixed times even after the current plan switches to an interval.
@@ -268,6 +269,15 @@
         throw error;
       }
     });
+    if (!previous) {
+      const activeIds = new Set(added.map(plan => plan.id));
+      get(pid).plans
+        .filter(plan => plan.status === 'active' && !plan.deletedDate && !activeIds.has(plan.id) && plan.remindersEnabled !== false)
+        .forEach(plan => {
+          const {treatmentId, treatmentName, ...rest} = plan;
+          savePlan(base, {...rest, treatmentId, remindersEnabled: false});
+        });
+    }
     const treatment = {id: previous?.id || 'treatment-' + id(), name, plans: (previous?.plans || []).concat(added)};
     put(base + '/treatments', treatment);
     return {...treatment, plans: treatmentPlans(treatment)};
