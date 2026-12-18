@@ -78,7 +78,14 @@
   const sheetMed=r=>`<article class="sheet-med">${pill(r.icon)}<div class="sheet-med-text"><div class="sheet-med-title">${r.name}</div>${r.strength?`<div class="strength">${r.strength}</div>`:""}<div class="sheet-med-sub"><span class="dose">${r.dose}</span><span>${r.meal}</span></div></div><span class="scenecode">场景码 ${r.code}</span></article>`;
   function openReminder(time,list){let hour=+time.slice(0,2),period=hour<12?"上午":hour<18?"下午":"晚上";showSheet(`${icon("clock")} ${period} ${time} 用药提醒`,`共 ${list.length} 种药物 · 请按医嘱服用`,list.map(sheetMed).join(""),"本提醒按用药计划时间推送，具体用量请遵医嘱。")}
   function openRecord(id){const r=records.find(x=>x.id===id);if(!r)return;openReminder(r.time,reminderMeds(r));}
-  function openRefill(id){const t=tasks.find(x=>x.id===id);if(!t)return;showSheet("续方复购",t.name,`<div class="refill-info"><strong>${t.name}</strong><br>${t.desc}<br>此为续方复购入口演示，未连接实际购药服务，不会生成处方或订单。</div><button class="refill-action" id="returnFromRefill">返回</button>`)}
+  function openRefill(id){
+    const t=tasks.find(x=>x.id===id);if(!t)return;
+    if(document.body.classList.contains("embed-v2")&&window.parent!==window){
+      window.parent.postMessage({type:"patient-miniapp:v2-open-refill-detail",task:{id:t.id,name:t.name,desc:t.desc,icon:t.icon}},"*");
+      return;
+    }
+    showSheet("续方复购",t.name,`<div class="refill-info"><strong>${t.name}</strong><br>${t.desc}<br>此为续方复购入口演示，未连接实际购药服务，不会生成处方或订单。</div><button class="refill-action" id="returnFromRefill">返回</button>`)
+  }
   function closeSheet(){if($("overlay").hidden)return;$("overlay").hidden=true;if(focusBefore&&document.contains(focusBefore))focusBefore.focus({preventScroll:true})}
   function closeMenu(){$("demoMenu").hidden=true;$("menuToggle").setAttribute("aria-expanded","false")}
   function reset(){closeMonthPicker();empty=false;currentMinutes=660;selected=new Date(today);anchor=new Date(today);expanded=false;tasks=originalTasks.slice();active=0;lastDismissed=null;$("timeSelect").value="660";switchTab("today");renderAll();closeMenu();closeSheet();showToast("已恢复演示初始状态")}

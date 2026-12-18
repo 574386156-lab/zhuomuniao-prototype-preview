@@ -47,12 +47,13 @@
   <dialog class="sheet multi-sheet" id="sheet" aria-labelledby="sheet-title"></dialog>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
+      const stamp = Date.now();
       const style = document.createElement('link');
       style.rel = 'stylesheet';
-      style.href = new URL('./patient-miniapp-v2-patch.css', location.href).href;
+      style.href = new URL('./patient-miniapp-v2-patch.css?v=' + stamp, location.href).href;
       document.head.appendChild(style);
       const script = document.createElement('script');
-      script.src = new URL('./patient-miniapp-v2-patch.js', location.href).href;
+      script.src = new URL('./patient-miniapp-v2-patch.js?v=' + stamp, location.href).href;
       document.body.appendChild(script);
     });
   </script>

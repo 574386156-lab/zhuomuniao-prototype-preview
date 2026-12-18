@@ -1628,6 +1628,20 @@
             </button>
           </div>
         </div>
+        <time class="v2-wx-time">下午 5:03</time>
+        <div class="v2-wx-row v2-wx-row-repurchase">
+          <span class="v2-wx-avatar">卓</span>
+          <div class="v2-wx-bubble">
+            <p>您好，您的【奥利司他胶囊】等 2 种药品余量不足7天，为保障疗效，请点击下方链接及时购药续方。</p>
+            <button type="button" class="v2-wx-card v2-wx-buy-card" data-v2-wx-buy="aggregate">
+              <span class="v2-wx-buy-main">
+                <span class="v2-wx-buy-icon" aria-hidden="true">药</span>
+                <span class="v2-wx-buy-copy"><strong>购药续方</strong><small>2 种药 · 余量不足 7 天</small></span>
+              </span>
+              <span class="v2-wx-buy-arrow" aria-hidden="true">›</span>
+            </button>
+          </div>
+        </div>
         <time class="v2-wx-time">下午 6:30</time>
         <div class="v2-wx-row v2-wx-row-medication-reminder">
           <span class="v2-wx-avatar">卓</span>
@@ -1668,12 +1682,15 @@
       const target = location.protocol === 'file:' ? '*' : location.origin;
       frame?.contentWindow?.postMessage({type: 'patient-miniapp:v2-open-plan'}, target);
     });
-    dialog.querySelector('[data-v2-wx-buy]')?.addEventListener('click', () => {
+    dialog.querySelectorAll('[data-v2-wx-buy]').forEach(button => button.addEventListener('click', () => {
       dialog.hidden = true;
       const frame = miniPreview.querySelector('iframe');
       const target = location.protocol === 'file:' ? '*' : location.origin;
-      frame?.contentWindow?.postMessage({type: 'patient-miniapp:v2-open-replenish'}, target);
-    });
+      frame?.contentWindow?.postMessage({
+        type: 'patient-miniapp:v2-open-replenish',
+        aggregate: button.dataset.v2WxBuy === 'aggregate'
+      }, target);
+    }));
     dialog.addEventListener('click', event => {
       const reminder = event.target.closest('[data-v2-wx-reminder]');
       if (!reminder) return;

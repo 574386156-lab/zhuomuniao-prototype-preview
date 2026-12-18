@@ -270,20 +270,37 @@
     return ['green', 'blue', 'yellow'][index % 3];
   }
 
-  function v2StockFloorHtml() {
+  function v2LowStockEntries(includeDraft = false) {
     const keys = singleService ? [singleService] : Object.keys(services);
-    const low = keys.flatMap(key => (medicineLists[key] || []).map(item => ({key, item})))
+    const entries = keys.flatMap(key => (medicineLists[key] || []).map(item => ({key, item})))
       .filter(({item}) => activeReminder(item) && !item.stockIgnored &&
         typeof item.stockDays === 'number' && item.stockDays <= 3);
+    if (includeDraft && v2PlanDraft?.entries?.length) {
+      v2PlanDraft.entries.forEach(({key, item}) => {
+        if (!item || entries.some(entry => entry.key === key && String(entry.item.id) === String(item.id))) return;
+        if (activeReminder(item) && !item.stockIgnored && typeof item.stockDays === 'number' && item.stockDays <= 3) {
+          entries.push({key, item});
+        }
+      });
+    }
+    return entries;
+  }
+
+  function v2StockDesc(item) {
+    return typeof item.stockRemaining === 'number'
+      ? `还有 ${item.stockDays} 天 · 余量 ${esc(String(item.stockRemaining))} ${esc(item.unit)}`
+      : '余量待确认';
+  }
+
+  function v2StockFloorHtml() {
+    const low = v2LowStockEntries();
     if (!low.length) return '';
     const cards = low.map(({key, item}, index) => {
       prepareV2Dosage(item);
       const color = v2PlanPillColor(item.name, index);
       const pillSrc = new URL(`./today-medication/assets/pill-${color}.png`, location.href).href;
       const value = `${key}:${item.id}`;
-      const desc = typeof item.stockRemaining === 'number'
-        ? `还有 ${item.stockDays} 天 · 余量 ${esc(String(item.stockRemaining))} ${esc(item.unit)}`
-        : '余量待确认';
+      const desc = v2StockDesc(item);
       return `<article class="todo-card${low.length === 1 ? ' single' : ''}" data-task="${esc(value)}">
         <span class="pill-icon"><img src="${esc(pillSrc)}" alt="" draggable="false"></span>
         <div class="todo-info"><div class="todo-name" title="${esc(item.name)}">${esc(item.name)}</div><div class="todo-sub">${desc}</div></div>
@@ -297,6 +314,29 @@
       <div class="carousel" data-v2-plan-carousel>${cards}</div>
       <div class="pagination" data-v2-plan-pagination>${dots}</div>
     </section>`;
+  }
+
+  function openV2RefillSheet(force = false, includeDraft = false) {
+    const entries = v2LowStockEntries(includeDraft);
+    if (!entries.length) return;
+    if (!force && entries.length === 1) {
+      const {key, item} = entries[0];
+      go(`replenish/${key}/${item.id}`);
+      return;
+    }
+    const rows = entries.map(({key, item}, index) => {
+      prepareV2Dosage(item);
+      const color = v2PlanPillColor(item.name, index);
+      const pillSrc = new URL(`./today-medication/assets/pill-${color}.png`, location.href).href;
+      const value = `${key}:${item.id}`;
+      return `<article class="todo-card v2-refill-row" data-value="${esc(value)}">
+        <span class="pill-icon"><img src="${esc(pillSrc)}" alt="" draggable="false"></span>
+        <div class="todo-info"><div class="todo-name" title="${esc(item.name)}">${esc(item.name)}</div><div class="todo-sub">${v2StockDesc(item)}</div></div>
+        <button type="button" class="todo-close" data-action="v2-refill-sheet-dismiss" data-value="${esc(value)}" aria-label="关闭 ${esc(item.name)} 待办">关闭</button>
+        <button type="button" class="todo-primary" data-action="v2-refill-sheet-go" data-value="${esc(value)}">续方复购</button>
+      </article>`;
+    }).join('');
+    openSheet('续方复购', `<div class="v2-refill-list">${rows}</div>`, 'full-sheet v2-refill-sheet');
   }
 
   function bindV2PlanTodo(root = document) {
@@ -665,9 +705,49 @@
     flash('用药已更新');
   };
 
-  pages['replenish'] = (key, rawId) => {
+  let v2ExternalRefill = null;
+  function v2RefillItem(key, rawId) {
     const draftEntry = v2PlanDraft?.entries?.find(entry => entry.key === key && String(entry.item.id) === String(rawId));
-    const item = (medicineLists[key] || []).find(row => String(row.id) === String(rawId)) || draftEntry?.item;
+    const listItem = (medicineLists[key] || []).find(row => String(row.id) === String(rawId));
+    const external = v2ExternalRefill && v2ExternalRefill.key === key && String(v2ExternalRefill.item.id) === String(rawId)
+      ? v2ExternalRefill.item
+      : null;
+    return listItem || draftEntry?.item || external;
+  }
+  function v2TaskRefillTarget(task) {
+    const name = String(task?.name || '').trim();
+    if (!name) return null;
+    const keys = singleService ? [singleService] : Object.keys(services);
+    for (const key of keys) {
+      const item = (medicineLists[key] || []).find(row => row.name === name || row.name.startsWith(name + ' '));
+      if (item) return {key, item};
+    }
+    const desc = String(task.desc || '');
+    const days = desc.match(/还有\s*(\d+)\s*天/);
+    const remain = desc.match(/余量\s*(\d+(?:\.\d+)?)\s*([^\s]+)/);
+    const dosageForm = v2DosageFormFor(name);
+    const unit = remain && v2DosageUnitsFor(dosageForm).includes(remain[2]) ? remain[2] : v2DosageUnit(dosageForm, name);
+    const item = {
+      id: `task-${task.id}`,
+      name,
+      dosageForm,
+      dose: unit === '适量' ? '' : '1',
+      unit,
+      frequency: '每日 1 次',
+      meal: '',
+      times: ['08:30'],
+      start: '2026-12-18',
+      end: '',
+      enabled: true,
+      stockDays: days ? Number(days[1]) : undefined,
+      stockRemaining: remain ? Number(remain[1]) : undefined
+    };
+    v2ExternalRefill = {key: 'task', item};
+    return {key: 'task', item};
+  }
+
+  pages['replenish'] = (key, rawId) => {
+    const item = v2RefillItem(key, rawId);
     if (!item) return pages.medications();
     prepareV2Dosage(item);
     const [, name, strength] = item.name.match(/^(.*?)\s+(\d+(?:\.\d+)?\s*(?:mg|μg|mcg|g|mL|IU))$/i) || [null, item.name, ''];
@@ -680,7 +760,7 @@
           <span class="v2-drug-thumb">${icon('medicine-icon', {className: 'v2-drug-glyph'})}</span>
           <div class="v2-drug-copy">
             <h2>${esc(item.name)}</h2>
-            <div class="v2-drug-badges">${singleService ? '' : badge(services[key].name)}${badge('即将用完', 'warm')}</div>
+            <div class="v2-drug-badges">${singleService || !services[key] ? '' : badge(services[key].name)}${badge('即将用完', 'warm')}</div>
           </div>
         </div>`, 'v2-drug-hero-panel')}
         ${panel(`<h3 class="v2-detail-heading">用药信息</h3>
@@ -694,8 +774,8 @@
           </dl>`, 'v2-detail-panel')}
         ${panel(`<div class="v2-stock-detail-head"><h3>余量提醒</h3>${badge('即将用完', 'warm')}</div>
           <div class="v2-stock-detail-stats">
-            <div><small>当前余量</small><strong>${esc(String(item.stockRemaining))}<span>${esc(item.unit)}</span></strong></div>
-            <div><small>预计可用</small><strong>${item.stockDays}<span>天</span></strong></div>
+            <div><small>当前余量</small><strong>${typeof item.stockRemaining === 'number' ? esc(String(item.stockRemaining)) + `<span>${esc(item.unit)}</span>` : '待确认'}</strong></div>
+            <div><small>预计可用</small><strong>${typeof item.stockDays === 'number' ? item.stockDays + '<span>天</span>' : '待确认'}</strong></div>
           </div>
           <p class="v2-stock-detail-note">${esc(strength ? name + ' ' + strength : name)}余量不足，建议及时续方复购，避免用药中断。</p>`,
           'v2-detail-panel v2-stock-detail-panel')}
@@ -956,6 +1036,20 @@
     const [key, rawId] = String(value || '').split(':');
     if (key && rawId) go(`replenish/${key}/${rawId}`);
   };
+  actions['v2-refill-sheet-go'] = value => {
+    sheet.close();
+    const [key, rawId] = String(value || '').split(':');
+    if (key && rawId) go(`replenish/${key}/${rawId}`);
+  };
+  actions['v2-refill-sheet-dismiss'] = value => {
+    const [key, rawId] = String(value || '').split(':');
+    const item = v2RefillItem(key, rawId);
+    if (item) item.stockIgnored = true;
+    render(true);
+    setTimeout(() => {
+      if (v2LowStockEntries(true).length) openV2RefillSheet(true, true);
+    }, 60);
+  };
   actions['v2-plan-todo-dismiss'] = value => {
     const [key, rawId] = String(value || '').split(':');
     const item = (medicineLists[key] || []).find(row => String(row.id) === rawId);
@@ -974,8 +1068,7 @@
   };
   actions['v2-replenish-confirm'] = value => {
     const [key, rawId] = String(value || '').split(':');
-    const draftEntry = v2PlanDraft?.entries?.find(entry => entry.key === key && String(entry.item.id) === String(rawId));
-    const item = (medicineLists[key] || []).find(row => String(row.id) === rawId) || draftEntry?.item;
+    const item = v2RefillItem(key, rawId);
     if (item) {
       const daily = Math.max(1, Number(item.dose) || 1) * Math.max(1, reminderTimes(item.frequency).length);
       item.stockDays = 14;
@@ -1287,19 +1380,27 @@
       document.querySelector('.v2-med-tabs [data-v2-med-tab="plan"]')?.click();
       return;
     }
+    if (event.data?.type === 'patient-miniapp:v2-open-refill-detail') {
+      const target = v2TaskRefillTarget(event.data.task);
+      if (target) {
+        window.__v2MedTab = 'daily';
+        go(`replenish/${target.key}/${target.item.id}`);
+      }
+      return;
+    }
     if (event.data?.type === 'patient-miniapp:v2-open-replenish') {
-      const keys = singleService ? [singleService] : Object.keys(services);
-      let targetKey = '';
-      let targetItem = null;
-      for (const key of keys) {
-        const low = (medicineLists[key] || []).find(item => item.enabled && !item.stockIgnored && typeof item.stockDays === 'number' && item.stockDays <= 3);
-        if (low) { targetKey = key; targetItem = low; break; }
+      const lowItems = v2LowStockEntries(true);
+      if (event.data.aggregate && lowItems.length > 1) {
+        window.__v2MedTab = 'plan';
+        if (pages.medications) go(medicationListRoute);
+        setTimeout(() => openV2RefillSheet(true, true), 60);
+        return;
       }
-      if (!targetItem && v2PlanDraft?.entries?.length) {
-        const entry = v2PlanDraft.entries.find(({item}) => item.enabled && !item.stockIgnored && typeof item.stockDays === 'number' && item.stockDays <= 3);
-        if (entry) { targetKey = entry.key; targetItem = entry.item; }
+      if (lowItems.length) {
+        const {key, item} = lowItems[0];
+        go(`replenish/${key}/${item.id}`);
+        return;
       }
-      if (targetItem) { go(`replenish/${targetKey}/${targetItem.id}`); return; }
       window.__v2MedTab = 'plan';
       if (pages.medications) go(medicationListRoute);
       return;

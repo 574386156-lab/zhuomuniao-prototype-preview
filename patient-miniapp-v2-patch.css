@@ -959,3 +959,85 @@ html::-webkit-scrollbar, body::-webkit-scrollbar, #app::-webkit-scrollbar, #scre
 .v2-dose-stepper-value span { flex: none; white-space: nowrap; }
 .v2-dose-value:empty { display: none; }
 
+/* 续方复购聚合半层弹窗 */
+.multi-sheet.full-sheet.v2-refill-sheet {
+  max-height: min(72dvh, 620px);
+  padding: 18px 14px calc(20px + var(--safe-bottom));
+  overflow-y: auto;
+  border-radius: 24px 24px 0 0;
+  background: #fff;
+}
+.v2-refill-sheet .sheet-heading { padding-inline: 6px; }
+.v2-refill-sheet .sheet-heading h2 {
+  color: #123246;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 26px;
+}
+.v2-refill-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 14px; min-width: 0; }
+.v2-refill-sheet button { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.v2-refill-sheet .todo-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 70px;
+  padding: 9px 6px 9px 8px;
+  border: 1px solid #e3f0ec;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 4px 11px rgba(47, 129, 119, .07);
+}
+.v2-refill-sheet .pill-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 47px;
+  height: 47px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #e0faf3 20%, #e8f9f6 65%, #f5fcfb 100%);
+}
+.v2-refill-sheet .pill-icon img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.v2-refill-sheet .todo-info { flex: 1; min-width: 0; }
+.v2-refill-sheet .todo-name {
+  overflow: hidden;
+  color: #102739;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v2-refill-sheet .todo-sub {
+  margin-top: 4px;
+  overflow: hidden;
+  color: #788492;
+  font-size: 11px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v2-refill-sheet .todo-close {
+  flex: none;
+  height: 44px;
+  min-width: 34px;
+  color: #77828f;
+  font-size: 12px;
+}
+.v2-refill-sheet .todo-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  height: 34px;
+  min-width: 68px;
+  padding: 0 10px;
+  border-radius: 22px;
+  background: linear-gradient(110deg, #0fbfa4, #17d4b1);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
