@@ -1,0 +1,267 @@
+:root{color-scheme:light;--ink:#102739;--muted:#758390;--green:#10c4a7;--deep-green:#007d68;--mint:#e1f8f2;--card:rgba(255,255,255,.85);--line:#e5edf0;--safe:env(safe-area-inset-bottom,0px);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;box-sizing:border-box}*,*:before,*:after{box-sizing:inherit}body{margin:0;background:#eaf6f4;color:var(--ink);display:flex;justify-content:center;min-height:100dvh}button,select{font:inherit}button{background:transparent;border:none;color:inherit;cursor:pointer;touch-action:manipulation;padding:0}button:focus-visible,select:focus-visible{outline:2px solid #078b75;outline-offset:3px}button:active{filter:brightness(.96)}[hidden]{display:none!important}.phone{isolation:isolate;position:relative;width:100%;max-width:430px;height:100dvh;min-height:540px;max-height:1050px;display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(ellipse at 95% 0%,#c7f8e8 0%,#e7fbf7 32%,#f2f8fb 62%,#d8f7ed 100%);box-shadow:0 10px 60px #275d5322;border-radius:26px}.statusbar{height:44px;min-height:44px;display:flex;justify-content:space-between;align-items:center;padding:7px 29px 0;font-size:16px;color:#0b202b;font-variant-numeric:tabular-nums}.status-icons{display:flex;align-items:center;gap:4px}.status-icons .icon{width:16px;height:16px}.status-icons .battery{width:23px}.icon{display:inline-block;flex:none;width:20px;height:20px;vertical-align:middle;background:none;overflow:visible;stroke:currentColor;fill:none}.topbar{display:grid;grid-template-columns:90px 1fr 90px;align-items:center;min-height:46px;padding:0 19px}.topbar h1{font-size:22px;font-weight:750;text-align:center;margin:0}.icon-btn{width:44px;height:44px;text-align:left;padding-left:4px}.icon-btn .icon{width:24px;height:24px}.wx-menu{height:32px;display:flex;align-items:center;justify-content:center;border-radius:25px;background:#ffffffc9}.wx-menu button{height:40px;width:43px;display:grid;place-items:center}.wx-menu span{width:1px;height:18px;background:#d4dfdf}.wx-menu .icon{width:21px;height:21px}.tabs{margin:7px 24px 13px;display:grid;grid-template-columns:1fr 1fr;border-radius:30px;background:#ffffffb3;min-height:42px;box-shadow:0 7px 14px #40b7a409}.tab{border-radius:28px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:#60717f;font-weight:550;min-height:42px}.tab .icon{color:#31cfb5;width:18px;height:18px}.tab.active{background:linear-gradient(110deg,#12bfa4,#29d8b9);box-shadow:0 4px 10px #27bead2a;color:white;font-weight:650}.tab.active .icon{color:white}.scroll{overflow:auto;overscroll-behavior:contain;flex:1;scrollbar-width:none;padding-bottom:16px}.scroll::-webkit-scrollbar,.carousel::-webkit-scrollbar{display:none}.hero{display:block;position:relative;width:calc(100% - 48px);margin:0 24px 13px;min-height:132px;text-align:left;border:1px solid #ffffffc7;border-radius:27px;background:linear-gradient(115deg,#dffcf3,#aff7e5);box-shadow:0 5px 10px #1dbb9f20;padding:14px 20px;overflow:hidden}.hero:disabled{cursor:default;color:inherit}.hero-label{font-size:14px;color:#006b5f;display:flex;align-items:center;gap:7px;font-weight:600;position:relative;z-index:1}.hero-label .icon{color:#0ac5a5;width:18px;height:18px}.hero-line{display:flex;align-items:baseline;gap:9px;position:relative;z-index:1;margin-top:3px}.hero-time{font-size:46px;font-weight:800;letter-spacing:-1.5px;line-height:1.2;font-variant-numeric:tabular-nums}.hero-countdown{font-size:11px;white-space:nowrap;font-weight:600}.hero-art{position:absolute;z-index:0;width:112px;height:100px;object-fit:contain;right:1px;top:1px}.hero-drug{font-size:12px;font-weight:600;display:inline-block;position:relative;z-index:1;margin-top:9px;max-width:100%}.hero-empty-title{font-size:23px;line-height:1.35;font-weight:760;max-width:68%;position:relative;z-index:1;margin-top:15px}.hero-empty-text{font-size:13px;color:#587481;margin-top:8px;max-width:70%;position:relative;z-index:1}.hero.empty .hero-art{top:12px;width:118px;height:112px;right:10px}.todo-zone{margin-bottom:11px}.carousel{display:flex;gap:9px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:24px;padding:0 24px 4px;scrollbar-width:none;touch-action:pan-x pan-y;user-select:none;cursor:grab}.carousel.dragging{scroll-snap-type:none;cursor:grabbing}.todo-card{flex:0 0 calc(100% - 23px);scroll-snap-align:start;display:flex;align-items:center;gap:8px;min-height:70px;background:var(--card);padding:9px 8px 9px 10px;border-radius:17px;box-shadow:0 4px 11px #2f817710;border:1px solid #ffffffa0}.todo-card.single{flex-basis:100%}.pill-icon{width:47px;height:47px;display:grid;place-items:center;border-radius:50%;flex:none;background:radial-gradient(circle,#e0faf3 20%,#e8f9f6 65%,#f5fcfb 100%)}.pill-icon img{width:100%;height:100%;object-fit:contain;pointer-events:none}.todo-info{flex:1;min-width:0}.todo-name{font-size:14px;font-weight:750;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.todo-sub{margin-top:4px;font-size:11px;color:#788492;line-height:1.4;white-space:nowrap}.todo-close{height:44px;min-width:42px;color:#77828f;font-size:12px;flex:none}.todo-primary{height:34px;min-width:72px;background:linear-gradient(110deg,#0fbfa4,#17d4b1);border-radius:22px;color:white;font-size:12px;font-weight:600;padding:0 11px;flex:none;white-space:nowrap}.pagination{display:flex;align-items:center;justify-content:center;gap:8px;height:20px}.dot{width:17px;height:20px;display:grid;place-items:center}.dot:before{content:"";width:6px;height:6px;border-radius:50%;background:#cdd6da}.dot.active:before{background:#12c9a8}.todo-empty{text-align:center;margin:0 24px;border-radius:18px;padding:15px;background:#ffffff8a;color:#738781;font-size:13px}.calendar-card{margin:0 24px 11px;padding:10px 13px 5px;background:var(--card);border-radius:19px;border:1px solid #fff;box-shadow:0 5px 12px #549c8f0a}.calendar-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}.month-toggle{font-weight:650;font-size:16px;display:flex;align-items:center;gap:8px;min-height:39px;white-space:nowrap}.month-toggle .icon{height:15px;width:15px;transition:transform .2s}.month-toggle[aria-expanded=true] .icon{transform:rotate(180deg)}.calendar-actions{display:flex;gap:7px;align-items:center}.today-button{border-radius:22px;background:#dff8f1;min-width:46px;min-height:32px;color:#079783;font-size:12px}.arrow-group{display:flex;align-items:center;background:#dff8f1;border-radius:24px;color:#009d87;overflow:hidden}.arrow-group button{width:34px;height:32px;display:grid;place-items:center}.arrow-group .icon{width:17px;height:17px}.weekday,.dates{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;align-items:center}.weekday{color:#7c888e;font-size:11px;line-height:1.6;margin-bottom:2px}.date-button{position:relative;width:min(38px,100%);min-height:39px;justify-self:center;border-radius:12px;font-variant-numeric:tabular-nums;font-size:14px;color:#1a293b;display:flex;justify-content:center;align-items:center}.date-button.other{color:#a4aeb7}.date-button.selected{color:#fff;background:linear-gradient(130deg,#08c6a6,#16d1b5);font-weight:700}.date-button.has-record:after{content:"";width:4px;height:4px;border-radius:50%;position:absolute;bottom:4px;background:#0bc7a8}.date-button.selected.has-record:after{background:#fff}.calendar-handle{display:flex;width:100%;height:14px;align-items:center;justify-content:center}.calendar-handle span{width:25px;height:3px;background:#d9e6e6;border-radius:12px}.record-panel{border-radius:25px 25px 0 0;background:#f5f9fca5;padding:15px 14px 10px;min-height:210px}.record-panel h2,.section-title{font-size:18px;font-weight:750;margin:0 0 18px;display:flex;align-items:center;gap:8px}.record-panel h2:before,.section-title:before{content:"";display:block;width:5px;height:21px;border-radius:7px;background:#14cfac;flex:none}.record-group{position:relative}.record-group:before{content:"";position:absolute;width:1px;background:#d5e0e5;left:8px;top:6px;bottom:16px}.record-group.past:before{background:#dce4e7}.record-row{display:flex;align-items:center;gap:10px;position:relative;margin-bottom:12px;padding-left:23px;min-width:0}.record-row:before{position:absolute;content:"";height:10px;width:10px;left:3px;top:20px;border:2px solid #e8fbf7;background:#14d2ae;border-radius:50%;z-index:1}.record-row.past:before{background:#f8fcfd;border-color:#ccd5dc}.record-time{flex:0 0 50px;font-size:17px;font-weight:680;font-variant-numeric:tabular-nums;align-self:flex-start;padding-top:13px}.record-item{flex:1;display:flex;align-items:center;min-width:0;gap:9px;text-align:left;border-radius:18px;min-height:74px;background:#ffffffc7;border:1px solid #ffffffd0;padding:10px 11px;box-shadow:0 5px 13px #6b97a20c}.record-item .pill-icon{width:48px;height:48px}.record-copy{min-width:0;flex:1}.record-name-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.record-name{font-weight:720;font-size:14px;line-height:1.4}.tag{background:#dff7ef;color:#098f78;padding:2px 6px;border-radius:12px;line-height:1.4;font-size:11px;font-weight:600;white-space:nowrap}.record-description{font-size:12px;color:#788593;margin-top:4px;line-height:1.4}.record-row.past .record-time,.record-row.past .record-name{color:#8190a0}.record-row.past .record-description{color:#98a2ac}.record-row.past .tag{color:#8795a1;background:#ebeff1}.record-row.past .record-item{background:#ffffff85;box-shadow:none}.record-row.past .pill-icon img{opacity:.55;filter:saturate(.45)}.divider{height:1px;background:#dfe8eb;margin:8px 11px 12px 24px}.empty-records{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:245px;padding:17px 0 22px;text-align:center}.empty-records img{object-fit:contain;width:154px;height:142px;margin-bottom:11px}.empty-records strong{font-size:19px}.empty-records p{font-size:13px;color:#81909b;margin:7px 0}.footer{display:flex;align-items:center;flex:none;position:relative;min-height:76px;padding:5px 19px calc(11px + var(--safe));background:linear-gradient(128deg,#e3f9f4bb,#cdf6e8df);overflow:visible}.footer-pill{height:54px;display:flex;align-items:center;gap:7px;padding:0 15px;border-radius:28px;background:linear-gradient(120deg,#d4faf2,#e7fcf8);box-shadow:0 5px 10px #2db39512;color:#087b67;font-size:13px;font-weight:600;width:83%;white-space:nowrap}.footer-pill .shield{color:#11c6a4;width:20px;height:20px}.footer-pill .heart{color:#efd16b;width:19px;height:19px}.mascot{position:absolute;right:13px;bottom:5px;width:117px;height:78px;object-fit:contain;pointer-events:none}.popup-menu{position:absolute;top:83px;right:17px;z-index:9;width:193px;background:#fff;border:1px solid #e2eeed;border-radius:13px;box-shadow:0 10px 30px #284c552e;padding:8px}.popup-menu button,.time-control{display:block;width:100%;text-align:left;padding:11px 8px;font-size:12px;border-radius:7px}.popup-menu button:hover{background:#e6f8f3}.menu-header{font-size:12px;color:#879891;padding:8px;font-weight:700}.time-control select{border:1px solid #dfebea;border-radius:6px;background:#f2faf8;padding:5px;color:#143d3a;margin-top:6px;width:100%}.overlay{position:absolute;inset:0;z-index:20;display:flex;align-items:flex-end}.scrim{position:absolute;inset:0;background:#183b3666;animation:fade .2s}.sheet{width:100%;position:relative;background:#fff;border-radius:28px 28px 0 0;max-height:90%;overflow:auto;padding:0 16px calc(21px + var(--safe));box-shadow:0 -9px 38px #294c5224;animation:sheet-in .25s cubic-bezier(.22,.82,.35,1)}@keyframes fade{from{opacity:0}to{opacity:1}}@keyframes sheet-in{from{transform:translateY(100%)}to{transform:translateY(0)}}.sheet-handle{display:flex;align-items:center;justify-content:center;height:20px;touch-action:none}.sheet-handle span{width:41px;height:4px;background:#d5dbdd;border-radius:8px}.sheet-header{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;margin:8px 7px 17px}.sheet-header h2{margin:0;font-size:20px;font-weight:750;display:flex;align-items:center;gap:8px;line-height:1.45}.sheet-header h2 .icon{color:#19bfa0;width:24px;height:24px}.sheet-header p{color:#849198;font-size:13px;margin:5px 0 0}.close-sheet{width:44px;height:44px;display:grid;place-items:center;flex:none;color:#7b8a90}.close-sheet .icon{width:21px;height:21px}.sheet-med{display:flex;align-items:center;gap:11px;border-radius:18px;background:#f5fbfa;border:1px solid #e9f1f1;min-height:91px;margin:0 0 10px;padding:12px}.sheet-med .pill-icon{width:61px;height:61px;border-radius:17px;background:#e1f9f2}.sheet-med-text{flex:1;min-width:0}.sheet-med-title{font-size:16px;font-weight:730;line-height:1.35}.strength{font-size:15px;font-weight:650;line-height:1.3;margin-top:1px}.sheet-med-sub{display:flex;align-items:center;gap:8px;color:#82908f;font-size:12px;margin-top:6px}.dose{border-radius:11px;background:#d6f7ec;padding:3px 7px;color:#078e78;font-weight:650;white-space:nowrap}.scenecode{font-size:10px;font-weight:650;white-space:nowrap;flex:none;background:#e4f9f3;border:1px solid #b9e8dc;border-radius:6px;padding:4px 6px;color:#058d76}.sheet-footnote{color:#909b9f;font-size:12px;line-height:1.5;margin:13px 6px 0}.sheet-content .refill-info{background:#effaf7;padding:17px;border-radius:15px;line-height:1.7;font-size:14px;color:#365c57}.sheet-content .refill-action{display:block;background:#0fc5a5;border-radius:22px;color:white;font-weight:650;width:100%;min-height:44px;margin-top:16px}.toast{z-index:30;position:absolute;bottom:90px;left:50%;transform:translateX(-50%);background:#244c49ed;color:white;border-radius:12px;display:flex;align-items:center;gap:10px;padding:10px 13px;white-space:nowrap;box-shadow:0 6px 20px #244c4930;font-size:13px}.toast button{color:#8ff2dc;font-weight:600;min-height:30px;padding:0 4px}.section-title{margin:4px 24px 14px}.plan-card{margin:0 24px 12px;padding:17px;border-radius:18px;background:#fff9}.plan-card h3{font-size:16px;margin:0 0 11px}.plan-card p{font-size:13px;margin:7px 0 0;color:#6a7e87}.plan-card .tag{display:inline-block;margin-right:6px}.plan-card .plan-detail{float:right;color:#0a957e;font-size:13px}.plan-tip{margin:16px 24px;font-size:12px;color:#849195;line-height:1.5}@media(max-width:365px){.tabs{margin-inline:18px}.hero,.calendar-card{margin-inline:16px;width:auto}.hero{width:calc(100% - 32px);padding-inline:15px}.carousel{padding-inline:16px;scroll-padding-inline:16px}.todo-card{gap:5px;padding-left:7px}.todo-card .pill-icon{width:36px;height:36px}.todo-name{font-size:12px}.todo-sub{font-size:10px}.todo-primary{min-width:66px;font-size:11px;padding-inline:7px}.todo-close{min-width:40px}.record-row{gap:7px;padding-left:20px}.record-time{flex-basis:45px;font-size:15px}.record-item{padding-inline:7px;gap:5px}.record-item .pill-icon{width:38px;height:38px}.record-name{font-size:12px}.record-description{font-size:11px}.sheet-med{gap:8px;padding:9px}.sheet-med .pill-icon{width:49px;height:49px}.sheet-med-title{font-size:14px}.scenecode{font-size:9px}.footer-pill{font-size:12px;padding-inline:10px}.mascot{right:9px;width:100px}}@media(max-height:720px){.footer{min-height:60px}.footer-pill{height:43px}.mascot{height:62px;width:100px}}@media(max-width:430px){.phone{border-radius:0;max-height:none}}@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Calendar v2: visible text navigation and independent month selection.
+   These controls deliberately do not use image masks, so they remain readable
+   when file previews or browsers disable SVG masking. */
+.calendar-card{position:relative;padding-bottom:5px}
+.calendar-head{gap:8px;align-items:center;min-height:44px;flex-wrap:wrap;margin-bottom:8px}
+.month-toggle{min-width:0;min-height:44px;gap:5px;font-size:16px;color:#102f31}
+.month-chevron{font-size:15px;line-height:1;color:#267c70;font-weight:700}
+.month-toggle[aria-expanded="true"] .month-chevron{transform:rotate(180deg)}
+.calendar-actions{gap:6px;margin-left:auto;min-height:44px}
+.today-button{min-height:38px;min-width:43px;padding:0 9px;color:#087a68;font-weight:650;border:1px solid #c9ebdf;background:#e2f8f1}
+.arrow-group{gap:4px;background:none;border-radius:0;overflow:visible}
+.arrow-group button{width:auto;min-width:51px;min-height:38px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:3px;background:#d9f6ec;border:1px solid #b4e4d6;border-radius:10px;color:#006b57;font-size:12px;font-weight:700;white-space:nowrap}
+.nav-chevron{font-size:21px;font-weight:750;line-height:1;color:#006c59}
+.calendar-handle{height:30px;gap:5px;color:#6b918d;font-size:11px;font-weight:550;min-height:30px}
+.calendar-handle span{width:auto;height:auto;border-radius:0;background:none}
+.calendar-handle .handle-arrow{font-size:15px;line-height:1;font-weight:700;color:#28796e}
+.month-picker{position:absolute;top:63px;left:12px;right:12px;z-index:8;background:#fff;border:1px solid #d2e7e1;border-radius:16px;padding:9px 12px 13px;box-shadow:0 12px 28px #244f4b29}
+.picker-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:#123e38;font-size:16px}
+.picker-head button{width:44px;height:44px;border-radius:12px;background:#e8f9f3;color:#007963;font-weight:750;line-height:1;font-size:26px;display:grid;place-items:center}
+.month-options{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.month-option{min-height:39px;border-radius:10px;color:#294a48;font-size:13px;font-weight:550}
+.month-option:hover{background:#effaf5}
+.month-option.active{background:#0cbea0;color:#fff;font-weight:700}
+@media(max-width:390px){.calendar-card{padding-inline:10px}.calendar-head{gap:4px}.month-toggle{font-size:14px;gap:4px}.calendar-actions{gap:4px}.today-button{min-width:40px;padding-inline:6px}.arrow-group{gap:3px}.arrow-group button{min-width:45px;padding-inline:4px;font-size:11px}.nav-chevron{font-size:18px}}
+@media(max-width:345px){.calendar-head{row-gap:1px}.calendar-actions{margin-left:0}.month-picker{top:102px}}
+
+/* Inline SVG: portable in local files; no CSS masks or network requests. */
+svg.icon{display:inline-block;flex:none;background:none;fill:none;stroke:currentColor;vertical-align:middle;pointer-events:none}
+
+/* Decorative health message belongs to the scrolling content, not persistent chrome. */
+#todayPage .footer{min-height:69px;margin-top:3px;padding-top:8px;padding-bottom:12px;background:linear-gradient(128deg,#e3f9f47a,#cdf6e89e)}
+#todayPage .footer-pill{height:48px}
+#todayPage .mascot{height:70px;bottom:4px}
+
+
+/* Reminder card refinement, matched to the approved mint-green visual.
+   Layer order: heading/time, illustration, quieter medication-summary inset. */
+.hero{
+  min-height:136px;
+  padding:15px 21px 11px;
+  border-radius:27px;
+  border:1px solid rgba(255,255,255,.95);
+  background:
+    radial-gradient(ellipse at 14% 4%,rgba(248,255,253,.85),rgba(228,252,246,0) 56%),
+    linear-gradient(118deg,#ddfaf1 0%,#c3f8e9 51%,#adf2df 100%);
+  box-shadow:0 6px 13px rgba(21,173,147,.19),inset 0 1px 0 rgba(255,255,255,.9);
+}
+.hero-label{font-size:14px;line-height:20px;color:#167d69;gap:6px;font-weight:630}
+.hero-label .icon{color:#0caf94;width:19px;height:19px;stroke-width:2.15}
+.hero-line{gap:9px;align-items:baseline;margin-top:3px;line-height:1}
+.hero-time{color:#0a2746;font-size:45px;font-weight:780;letter-spacing:-1.3px;line-height:1.08}
+.hero-countdown{font-size:11px;color:#183e46;font-weight:550;letter-spacing:0;line-height:1.4}
+.hero-art{width:105px;height:95px;right:5px;top:8px;filter:drop-shadow(0 5px 7px rgba(0,121,100,.20))}
+.hero-drug{
+  display:block;
+  width:calc(100% + 18px);
+  margin:8px -9px 0;
+  padding:9px 12px;
+  min-height:34px;
+  border-radius:16px;
+  background:linear-gradient(100deg,rgba(156,241,220,.36),rgba(208,252,234,.44));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32);
+  color:#123e40;font-size:12px;font-weight:580;line-height:1.5;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.hero.empty{padding:15px 21px;min-height:136px}
+.hero.empty .hero-art{top:10px;right:7px;width:116px;height:108px;filter:drop-shadow(0 5px 7px rgba(0,121,100,.13))}
+.hero-empty-title{color:#0a2746;margin-top:17px;font-size:22px;font-weight:750}
+.hero-empty-text{font-size:13px;line-height:1.5;color:#587481}
+@media(max-width:365px){
+ .hero{padding:14px 15px 10px}
+ .hero-time{font-size:40px}
+ .hero-line{gap:6px}
+ .hero-countdown{font-size:10px}
+ .hero-art{width:91px;height:84px;right:4px;top:10px}
+ .hero-drug{font-size:11px;margin-left:-5px;margin-right:-5px;width:calc(100% + 10px);padding:8px 9px}
+}
+
+/* Brand mascot, decorative only and not a sticky control. */
+#todayPage .mascot{position:absolute;width:92px;height:77px;right:16px;bottom:3px;object-fit:contain;object-position:bottom center;pointer-events:none}
+#todayPage .footer{min-height:75px}
+@media(max-width:365px){#todayPage .mascot{width:82px;height:69px;right:10px}}
+
+
+/* ── Visual fidelity pass: approved mobile UI, softer typography, compact rhythm ── */
+:root{
+  --ink:#102b40;
+  --muted:#70828f;
+  --green:#0ec9a8;
+  --deep-green:#087961;
+  --mint:#def8ef;
+  --card:rgba(255,255,255,.83);
+  font-weight:400;
+  text-rendering:optimizeLegibility;
+  -webkit-font-smoothing:antialiased;
+}
+.phone{
+  max-width:400px;
+  background:
+    radial-gradient(ellipse at 92% -7%,#c6fae9 0%,rgba(218,250,240,.81) 25%,rgba(238,248,250,0) 49%),
+    linear-gradient(160deg,#edfaf7 0%,#edf8fa 40%,#f2f7fb 74%,#d8f7ed 100%);
+  box-shadow:0 8px 40px #3c766e13;
+}
+.statusbar{height:43px;min-height:43px;padding-inline:27px;font-size:16px;color:#101e26}
+.statusbar strong{font-weight:620}
+.topbar{height:45px;min-height:45px;padding-inline:23px}
+.topbar h1{font-size:21px;font-weight:650;letter-spacing:.1px;color:#102a40}
+.wx-menu{height:31px;background:#ffffffc5}
+.wx-menu .icon{width:19px;height:19px}
+.tabs{margin:9px 35px 13px;min-height:41px;background:rgba(255,255,255,.72);box-shadow:0 4px 13px #63a89b0b;gap:1px}
+.tab{min-height:41px;font-size:14px;gap:7px;font-weight:500;color:#71808a}
+.tab .icon{width:18px;height:18px}
+.tab.active{background:linear-gradient(120deg,#0bbda2 0%,#19d4b7 100%);font-weight:550;box-shadow:0 5px 12px #13c4a529;color:#fff}
+.hero{
+  min-height:135px;margin:0 24px 12px;padding:16px 22px 10px;border-radius:27px;
+  background:radial-gradient(ellipse at 8% 0%,rgba(250,255,253,.88),rgba(239,255,249,0) 63%),linear-gradient(118deg,#dffbf2 0%,#c7f9ec 55%,#b3f2df 100%);
+  box-shadow:0 6px 12px #24bb9f23,inset 0 1px 1px #ffffffd9;
+  border:1px solid #f9fffd;
+}
+.hero-label{font-size:14px;font-weight:520;color:#107b68;line-height:20px;gap:7px}
+.hero-label .icon{width:18px;height:18px;stroke-width:1.85}
+.hero-line{margin-top:4px;gap:8px;align-items:baseline}
+.hero-time{font-size:44px;font-weight:730;letter-spacing:-1.1px;color:#0a2547;line-height:1.08}
+.hero-countdown{font-size:11px;font-weight:430;color:#173d46;letter-spacing:0}
+.hero-art{width:103px;height:92px;right:8px;top:10px;filter:drop-shadow(0 5px 7px #18a99128)}
+.hero-drug{margin:10px -9px 0;padding:8px 12px;font-size:12px;color:#193e40;line-height:1.4;min-height:31px;font-weight:480;border-radius:16px;background:linear-gradient(100deg,#b8f6e769,#e4fff64a);box-shadow:inset 0 1px #ffffff24;}
+.hero.empty{padding:15px 22px;min-height:135px}
+.hero-empty-title{font-weight:650;font-size:22px;color:#12354a}
+.hero-empty-text{font-weight:400;font-size:13px;line-height:1.4}
+.hero.empty .hero-art{width:112px;height:105px;right:9px;top:13px}
+.todo-zone{margin-bottom:10px}
+.carousel{padding:0 24px 4px;scroll-padding-inline:24px;gap:9px}
+.todo-card{min-height:70px;border-radius:17px;padding:9px 9px 9px 10px;gap:8px;background:#ffffffcf;border:1px solid #ffffffb5;box-shadow:0 4px 12px #4a9f9911}
+.todo-card .pill-icon{width:45px;height:45px}
+.todo-name{font-size:14px;font-weight:610;color:#193142;line-height:1.38}
+.todo-sub{font-size:11px;font-weight:400;color:#778493;line-height:1.45}
+.todo-close{font-size:12px;font-weight:400;color:#7c8893;min-width:41px}
+.todo-primary{height:33px;font-size:12px;font-weight:520;padding:0 11px;background:linear-gradient(120deg,#0cc3a5,#15d3b5);box-shadow:0 2px 6px #27bca416;}
+.pagination{height:20px;gap:6px}
+.dot{width:15px;height:20px}
+.dot:before{width:6px;height:6px;background:#cbd6d8}
+.calendar-card{margin:0 24px 11px;padding:9px 13px 3px;border-radius:20px;background:#ffffffd5;border:1px solid #ffffffa8;box-shadow:0 4px 13px #509f920b}
+.calendar-head{min-height:36px;margin-bottom:4px;gap:4px;flex-wrap:nowrap}
+.month-toggle{min-height:36px;font-size:15px;font-weight:560;color:#233647;gap:4px}
+.month-chevron{color:#477972;font-size:13px}
+.calendar-actions{gap:6px;min-height:36px}
+.today-button{min-height:35px;min-width:43px;padding:0 8px;border:0;background:#dff8ef;color:#098b73;font-size:12px;font-weight:500}
+.arrow-group{display:flex;gap:0;min-height:35px;background:#dcf7ee;border-radius:21px;padding:0 2px}
+.arrow-group button{min-width:44px;min-height:35px;border:none;background:transparent;border-radius:0;color:#087d69;padding:0 5px;gap:2px;font-size:11px;font-weight:560}
+.arrow-group button:last-child{border-left:1px solid rgba(51,159,137,.12)}
+.nav-chevron{font-size:18px;line-height:1;letter-spacing:0;color:#008f77;font-weight:560}
+.weekday{font-size:11px;font-weight:400;color:#889597;margin-bottom:0;line-height:1.35}
+.date-button{min-height:35px;width:35px;font-size:14px;font-weight:450;border-radius:12px}
+.date-button.selected{background:linear-gradient(135deg,#0cc9a8,#20d2b9);font-weight:620;box-shadow:0 2px 7px #11c9a523}
+.calendar-handle{height:22px;min-height:22px;font-size:10px;font-weight:400;color:#85a19a;gap:4px}
+.calendar-handle .handle-arrow{font-size:13px;line-height:1;color:#558d80}
+.month-picker{top:53px}
+.picker-head strong{font-weight:600}
+.month-option{font-weight:480}
+.record-panel{padding:13px 13px 10px;background:linear-gradient(180deg,#f2f7f9ad,#f3f8fa64);border-radius:24px 24px 0 0;border-top:1px solid #ffffff8f}
+.record-panel h2,.section-title{font-size:18px;font-weight:650;letter-spacing:.05px;margin-bottom:15px;gap:8px;color:#132f45}
+.record-panel h2:before,.section-title:before{width:4px;height:20px;background:#14cfac}
+.record-row{gap:10px;margin-bottom:11px;padding-left:22px}
+.record-group:before{left:7px;top:5px;bottom:16px;background:#d6e1e6}
+.record-row:before{width:9px;height:9px;left:3px;top:19px;border:1.5px solid #e9fbf7}
+.record-time{flex-basis:51px;font-size:16px;font-weight:610;padding-top:13px;color:#153149}
+.record-item{min-height:73px;gap:9px;border-radius:18px;background:#ffffffc9;border:1px solid #ffffffc0;padding:10px 11px;box-shadow:0 4px 11px #5e99a00e}
+.record-item .pill-icon{width:48px;height:48px}
+.record-name{font-size:13.5px;line-height:1.45;font-weight:610;color:#183342}
+.record-description{font-size:11.5px;line-height:1.5;color:#778696;margin-top:4px;font-weight:400}
+.tag{font-size:10.5px;font-weight:510;background:#def7ef;color:#168b76;padding:2px 6px;border-radius:10px}
+.record-row.past .record-name,.record-row.past .record-time{color:#8293a2}
+.record-row.past .record-description{color:#8e9ba6}
+.record-row.past .tag{font-weight:470}
+.record-row.past .record-item{background:#ffffff9c}
+.record-row.past .pill-icon img{opacity:.62}
+.divider{margin:7px 11px 10px 23px;background:#dfe9ee}
+#todayPage .footer{
+  min-height:82px;margin:8px 0 0;padding:7px 19px 13px;
+  background:radial-gradient(ellipse at 95% 83%,#c7f5e4 0%,rgba(224,250,244,.54) 60%,rgba(235,249,247,0) 100%);
+}
+#todayPage .footer-pill{height:48px;width:calc(100% - 52px);border:1px solid #f0fffa99;background:linear-gradient(110deg,#d4f9efb5,#e3fcf7a3);box-shadow:0 4px 10px #4fb99b16;border-radius:26px;padding:0 14px;font-size:12.5px;font-weight:500;color:#1b6559;gap:7px}
+#todayPage .footer-pill .shield{width:19px;height:19px;stroke-width:1.9;color:#0fbda0}
+#todayPage .footer-pill .heart{width:17px;height:17px;color:#e9c96d;stroke-width:1.7}
+#todayPage .mascot{width:102px;height:83px;right:14px;bottom:5px;object-position:bottom center;filter:drop-shadow(0 3px 5px #69a59919)}
+.empty-records strong{font-weight:600}
+.sheet-header h2{font-weight:650}
+.sheet-med-title{font-weight:620}
+.sheet-med-sub .dose,.scenecode{font-weight:530}
+@media(max-width:365px){
+ .tabs{margin-inline:22px}
+ .hero{margin-inline:16px;width:calc(100% - 32px);padding:14px 16px 10px}
+ .hero-time{font-size:40px}
+ .hero-countdown{font-size:10px}
+ .hero-art{width:92px;height:85px;right:4px;top:10px}
+ .hero-drug{font-size:11px;margin-inline:-5px;width:calc(100% + 10px);padding:8px 9px}
+ .carousel{padding-inline:16px;scroll-padding-inline:16px}
+ .todo-card{padding-left:7px;gap:5px}
+ .todo-card .pill-icon{width:37px;height:37px}
+ .todo-name{font-size:12px}
+ .todo-sub{font-size:10px}
+ .todo-primary{font-size:11px;min-width:64px;padding-inline:8px}
+ .todo-close{min-width:41px}
+ .calendar-card{margin-inline:16px;padding-inline:10px}
+ .calendar-actions{gap:4px}
+ .arrow-group button{min-width:41px;padding-inline:4px;font-size:10.5px}
+ .month-toggle{font-size:14px}
+ .date-button{width:32px;min-height:33px}
+ .record-time{flex-basis:43px;font-size:15px}
+ .record-item{padding-inline:8px;gap:6px}
+ .record-item .pill-icon{width:40px;height:40px}
+ .record-name{font-size:12px}
+ .record-description{font-size:10.5px}
+ #todayPage .mascot{width:88px;height:73px;right:10px}
+ #todayPage .footer-pill{font-size:12px;padding-inline:10px}
+}
+
+
+/* Compact calendar controls and a quiet summary line in the reminder card. */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.calendar-actions{gap:6px;min-height:38px}
+.today-button{min-width:46px;min-height:30px;padding:0 10px;border:0;background:#e5f9f2;color:#15957d;font-size:13px;font-weight:500;border-radius:18px;box-shadow:none}
+.arrow-group{gap:0;min-height:38px;background:none;border-radius:0;padding:0;overflow:visible}
+.arrow-group button{width:37px;min-width:37px;min-height:40px;padding:0;display:grid;place-items:center;color:#169d86;background:transparent;border:0;border-radius:11px;box-shadow:none}
+.arrow-group button:last-child{border:0}
+.arrow-group button .calendar-nav-icon{width:22px;height:22px;stroke-width:2.2;display:block;flex:none}
+.arrow-group button:active{background:#dcf8f0}
+.hero-drug{
+  display:flex;align-items:baseline;gap:5px;
+  margin:12px 0 0;padding:0;width:100%;min-height:19px;
+  border-radius:0;background:none;box-shadow:none;
+  color:#234d49;font-size:12px;font-weight:450;line-height:1.5;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.hero-drug-name{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:520}
+.hero-strength{font-size:11.5px;flex:none;font-weight:400;color:#62807b}
+@media(max-width:365px){
+ .calendar-actions{gap:3px}
+ .today-button{min-width:41px;padding:0 7px;font-size:12px}
+ .arrow-group button{width:35px;min-width:35px;min-height:38px}
+ .arrow-group button .calendar-nav-icon{width:21px;height:21px}
+ .hero-drug{margin-top:10px;padding:0;width:100%;font-size:11.5px}
+ .hero-strength{font-size:11px}
+}
+
+
+/* Variable-length medication summary: fixed count remains visible, medication
+   names alone are allowed to truncate so the row never adds a large block. */
+.hero-drug.multiple{justify-content:space-between;gap:8px}
+.hero-drug.multiple .hero-drug-name{flex:1;min-width:0;font-weight:460}
+.hero-med-count{display:inline-flex;align-items:baseline;gap:3px;flex:none;font-size:11px;font-weight:500;color:#16846f;white-space:nowrap}
+.hero-med-count span{font-size:15px;line-height:1;color:#0d9e84;font-weight:500}
+@media(max-width:365px){.hero-drug.multiple{gap:5px}.hero-med-count{font-size:10.5px}}
+
+
+/* Embedded inside the v2 miniapp shell: hide duplicate chrome */
+body.embed-v2 { background: #edfaf7; min-height: 100dvh; }
+body.embed-v2 .phone { width: 100%; max-width: none; height: 100dvh; min-height: 0; max-height: none; border-radius: 0; box-shadow: none; }
+body.embed-v2 .statusbar,
+body.embed-v2 .topbar,
+body.embed-v2 .tabs,
+body.embed-v2 .popup-menu { display: none !important; }
+body.embed-v2 .scroll { padding-top: 10px; padding-bottom: 0; }
+body.embed-v2 .overlay { position: fixed; }
+body.embed-v2 .toast { position: fixed; bottom: 20px; }

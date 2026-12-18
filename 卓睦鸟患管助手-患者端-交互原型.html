@@ -1493,26 +1493,26 @@
     {
       id: 'main', name: '卓睦鸟患管助手', subtitle: '用药服务入口 · S-RX', avatar: '卓',
       preview: '⏰ 用药提醒：18:30 请按时服用奥利司他胶囊等 3 种药', time: '下午 6:30', unread: 25,
-      channel: 'S-RX', reminderTime: '18:30', cardSubtitle: '3 种药 · 18:30 待服用',
-      reminderText: '⏰ 用药提醒：现在是 18:30，请按时服用【奥利司他胶囊】等 3 种药，服药后记得打卡记录。'
+      channel: 'S-RX', reminderTime: '18:30', cardSubtitle: '3 种药 · 18:30',
+      reminderText: '⏰ 用药提醒：现在是 18:30，请按时服用【奥利司他胶囊】等 3 种药。'
     },
     {
       id: 'sugar', name: '糖脂减重助手', subtitle: '糖脂内部测试_随访版 · S-TZ', avatar: '糖',
       preview: '⏰ 用药提醒：18:30 请服用奥利司他胶囊等 2 种药', time: '下午 6:30', unread: 3,
-      channel: 'S-TZ', reminderTime: '18:30', cardSubtitle: '2 种药 · 18:30 待服用',
-      reminderText: '⏰ 用药提醒：现在是 18:30，请按时服用【奥利司他胶囊】【盐酸二甲双胍片 0.5g】，服药后记得打卡记录。'
+      channel: 'S-TZ', reminderTime: '18:30', cardSubtitle: '2 种药 · 18:30',
+      reminderText: '⏰ 用药提醒：现在是 18:30，请按时服用【奥利司他胶囊】【盐酸二甲双胍片 0.5g】。'
     },
     {
       id: 'lung', name: '肺癌随访助手', subtitle: '肺癌随访版本_内测 · S-FA', avatar: '肺',
       preview: '⏰ 用药提醒：18:30 请服用盐酸氨溴索片 30mg', time: '下午 6:30', unread: 1,
-      channel: 'S-FA', reminderTime: '18:30', cardSubtitle: '1 种药 · 18:30 待服用',
-      reminderText: '⏰ 用药提醒：现在是 18:30，请按时服用【盐酸氨溴索片 30mg】，服药后记得打卡记录。'
+      channel: 'S-FA', reminderTime: '18:30', cardSubtitle: '1 种药 · 18:30',
+      reminderText: '⏰ 用药提醒：现在是 18:30，请按时服用【盐酸氨溴索片 30mg】。'
     },
     {
       id: 'chronic', name: '慢病管理助手', subtitle: '乙端首诊场景 · S-YD', avatar: '慢',
       preview: '⏰ 用药提醒：21:00 请服用阿托伐他汀钙片 20mg', time: '晚上 8:45', unread: 2,
-      channel: 'S-YD', reminderTime: '21:00', cardSubtitle: '1 种药 · 21:00 待服用',
-      reminderText: '⏰ 用药提醒：现在是 21:00，请按时服用【阿托伐他汀钙片 20mg】，服药后记得打卡记录。'
+      channel: 'S-YD', reminderTime: '21:00', cardSubtitle: '1 种药 · 21:00',
+      reminderText: '⏰ 用药提醒：现在是 21:00，请按时服用【阿托伐他汀钙片 20mg】。'
     }
   ];
 
@@ -1522,10 +1522,10 @@
         <span class="v2-wx-avatar">${escapeWechatText(conv.avatar)}</span>
         <div class="v2-wx-bubble">
           <p>${escapeWechatText(conv.reminderText)}</p>
-          <button type="button" class="v2-wx-card v2-wx-buy-card v2-wx-checkin-card" data-v2-wx-checkin data-wx-time="${escapeWechatText(conv.reminderTime)}" data-wx-channel="${escapeWechatText(conv.channel)}">
+          <button type="button" class="v2-wx-card v2-wx-buy-card v2-wx-reminder-card" data-v2-wx-reminder data-wx-time="${escapeWechatText(conv.reminderTime)}" data-wx-channel="${escapeWechatText(conv.channel)}">
             <span class="v2-wx-buy-main">
               <span class="v2-wx-buy-icon" aria-hidden="true">药</span>
-              <span class="v2-wx-buy-copy"><strong>记录用药打卡</strong><small>${escapeWechatText(conv.cardSubtitle)}</small></span>
+              <span class="v2-wx-buy-copy"><strong>查看本次用药提醒</strong><small>${escapeWechatText(conv.cardSubtitle)}</small></span>
             </span>
             <span class="v2-wx-buy-arrow" aria-hidden="true">›</span>
           </button>
@@ -1632,11 +1632,11 @@
         <div class="v2-wx-row v2-wx-row-medication-reminder">
           <span class="v2-wx-avatar">卓</span>
           <div class="v2-wx-bubble">
-            <p>⏰ 用药提醒：现在是 18:30，请按时服用【奥利司他胶囊】等 3 种药，服药后记得打卡记录。</p>
-            <button type="button" class="v2-wx-card v2-wx-buy-card v2-wx-checkin-card" data-v2-wx-checkin data-wx-time="18:30" data-wx-channel="S-RX">
+            <p>⏰ 用药提醒：现在是 18:30，请按时服用【奥利司他胶囊】等 3 种药。</p>
+            <button type="button" class="v2-wx-card v2-wx-buy-card v2-wx-reminder-card" data-v2-wx-reminder data-wx-time="18:30" data-wx-channel="S-RX">
               <span class="v2-wx-buy-main">
                 <span class="v2-wx-buy-icon" aria-hidden="true">药</span>
-                <span class="v2-wx-buy-copy"><strong>记录用药打卡</strong><small>3 种药 · 18:30 待服用</small></span>
+                <span class="v2-wx-buy-copy"><strong>查看本次用药提醒</strong><small>3 种药 · 18:30</small></span>
               </span>
               <span class="v2-wx-buy-arrow" aria-hidden="true">›</span>
             </button>
@@ -1675,15 +1675,15 @@
       frame?.contentWindow?.postMessage({type: 'patient-miniapp:v2-open-replenish'}, target);
     });
     dialog.addEventListener('click', event => {
-      const checkin = event.target.closest('[data-v2-wx-checkin]');
-      if (!checkin) return;
+      const reminder = event.target.closest('[data-v2-wx-reminder]');
+      if (!reminder) return;
       dialog.hidden = true;
       const frame = miniPreview.querySelector('iframe');
       const target = location.protocol === 'file:' ? '*' : location.origin;
       frame?.contentWindow?.postMessage({
-        type: 'patient-miniapp:v2-open-checkin',
-        time: checkin.dataset.wxTime || '18:30',
-        channel: checkin.dataset.wxChannel || 'S-RX'
+        type: 'patient-miniapp:v2-open-reminder',
+        time: reminder.dataset.wxTime || '18:30',
+        channel: reminder.dataset.wxChannel || 'S-RX'
       }, target);
     });
     return dialog;
@@ -2057,7 +2057,7 @@
     .v2-wx-conversation-list[hidden] { display: none !important; }
     .v2-wx-nav, .v2-wx-inputbar { position: relative; z-index: 2; }
     .v2-wx-chat[hidden] { display: none; }
-    .v2-wx-checkin-card { margin-top: 8px; }
+    .v2-wx-reminder-card { margin-top: 8px; }
     .v2-wx-conv-channel { display: block; margin-top: 3px; color: #8a9a96; font-size: 10px; line-height: 1.3; }
     .v2-wx-conversation-list {
       position: absolute; inset: 44px 0 0 0; background: #f5f6f7;

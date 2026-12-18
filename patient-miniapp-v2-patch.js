@@ -12,18 +12,8 @@
   const originalMedications = pages.medications;
 
   function frameUrl() {
-    const serviceKeys = singleService ? [singleService] : Object.keys(services);
-    const list = serviceKeys.map(key => ({id: key, name: services[key].name, joinedAt: services[key].joined}));
-    const url = new URL('./medication-patient.html', location.href);
-    const query = new URLSearchParams({
-      from: 'patient-miniapp',
-      embed: 'v2',
-      pid: 'patient-demo-1',
-      patient: (typeof basicProfile !== 'undefined' && basicProfile?.values?.name) || '',
-      services: JSON.stringify(list)
-    });
-    if (singleService) query.set('service', singleService);
-    url.search = query.toString();
+    const url = new URL('./today-medication/index.html', location.href);
+    url.search = new URLSearchParams({embed: 'v2'}).toString();
     return url.href;
   }
 
@@ -68,6 +58,7 @@
         });
         setTab(window.__v2MedTab || 'daily');
         bindV2StockDrag();
+        bindV2PlanTodo(page);
         mountV2DailyStockFloor(page.querySelector('.v2-med-daily-frame'));
       }
     };
@@ -76,44 +67,99 @@
   pages.medications = enhancedMedications;
   pages.meds = enhancedMedications;
 
+  const v2MealChoices = ['餐前', '餐后'];
   const v2DosageForms = [
-    ['片剂', '片'],
-    ['胶囊剂', '粒'],
-    ['颗粒剂', '袋'],
-    ['丸剂', '颗'],
-    ['口服液', '支'],
-    ['溶液剂', '毫升'],
-    ['注射剂', '支'],
-    ['软膏剂', '克'],
-    ['滴眼剂', '滴'],
-    ['喷雾剂', '揿'],
-    ['贴剂', '贴'],
-    ['栓剂', '枚']
+    ['液体剂型', ['ml', '滴', '支', '瓶', '袋', '勺/匙', '杯', 'g']],
+    ['注射剂型', ['支', '瓶', 'ml', 'mg', 'g', 'μg', 'IU', 'U']],
+    ['输液剂', ['ml', '瓶', '袋', 'mg', 'g']],
+    ['眼用剂型', ['滴', '支', 'cm', 'g', 'mg', 'ml']],
+    ['散剂', ['袋', '包', '瓶', 'g', 'mg', '勺/匙']],
+    ['浸出剂型', ['ml', '滴', 'g', '瓶', '勺/匙']],
+    ['片剂', ['片', 'mg', 'g']],
+    ['胶囊剂', ['粒', 'mg', 'g']],
+    ['丸剂剂型', ['丸', '粒', '袋', '瓶', 'g']],
+    ['软膏剂型', ['g', 'mg', 'cm', '支', '适量']],
+    ['硬膏剂型', ['贴', '张', '片', 'cm²']],
+    ['栓剂', ['枚', '粒', 'mg', 'g']],
+    ['气雾剂', ['揿', '喷', 'mg', 'μg', 'ml', '瓶']],
+    ['长效制剂', ['片', '粒', '支', '瓶', 'ml', 'mg', 'g']],
+    ['膜剂', ['片', '张', '枚', '贴', 'cm²']],
+    ['海绵剂', ['块', '片', 'cm²', 'g']],
+    ['其它剂型', ['个', '支', '片', '粒', 'ml', 'g', '适量']]
   ];
-  const v2DosageUnit = value => (v2DosageForms.find(([label]) => label === value) || v2DosageForms[0])[1];
+  const v2LegacyUnitAlias = {
+    '毫升': 'ml',
+    '克': 'g',
+    '毫克': 'mg',
+    '微克': 'μg',
+    '颗': '丸'
+  };
+  const v2LegacyDosageAlias = {
+    '口服液': '液体剂型',
+    '溶液剂': '液体剂型',
+    '颗粒剂': '散剂',
+    '丸剂': '丸剂剂型',
+    '注射剂': '注射剂型',
+    '软膏剂': '软膏剂型',
+    '滴眼剂': '眼用剂型',
+    '喷雾剂': '气雾剂',
+    '贴剂': '硬膏剂型'
+  };
+  const v2DosageUnitsFor = value => (v2DosageForms.find(([label]) => label === value) || v2DosageForms[0])[1];
+  const v2DosageUnit = (value, name = '') => {
+    const units = v2DosageUnitsFor(value);
+    if (value === '长效制剂') {
+      if (/注射|针/.test(name)) return '支';
+      if (/胶囊/.test(name)) return '粒';
+      if (/口服液|糖浆|溶液/.test(name)) return 'ml';
+      return '片';
+    }
+    return units[0] || '个';
+  };
+  const v2DosageUnitForItem = item => {
+    const units = v2DosageUnitsFor(item.dosageForm);
+    const unit = v2LegacyUnitAlias[item.unit] || item.unit;
+    return units.includes(unit) ? unit : v2DosageUnit(item.dosageForm, item.name);
+  };
+  const v2DoseLabel = item => [item.dose, item.unit].filter(Boolean).join(' ');
   const v2DosageFormFor = name => {
     const rules = [
       ['胶囊', '胶囊剂'],
-      ['颗粒', '颗粒剂'],
-      ['丸', '丸剂'],
-      ['口服液', '口服液'],
-      ['溶液', '溶液剂'],
-      ['注射', '注射剂'],
-      ['软膏', '软膏剂'],
-      ['滴眼', '滴眼剂'],
-      ['喷雾', '喷雾剂'],
-      ['贴', '贴剂'],
+      ['颗粒', '散剂'],
+      ['散剂', '散剂'],
+      ['丸', '丸剂剂型'],
+      ['口服液', '液体剂型'],
+      ['糖浆', '液体剂型'],
+      ['合剂', '液体剂型'],
+      ['滴剂', '液体剂型'],
+      ['溶液', '液体剂型'],
+      ['注射', '注射剂型'],
+      ['输液', '输液剂'],
+      ['滴眼', '眼用剂型'],
+      ['眼用', '眼用剂型'],
+      ['软膏', '软膏剂型'],
+      ['乳膏', '软膏剂型'],
+      ['硬膏', '硬膏剂型'],
+      ['贴', '硬膏剂型'],
+      ['喷雾', '气雾剂'],
+      ['气雾', '气雾剂'],
       ['栓', '栓剂'],
+      ['膜剂', '膜剂'],
+      ['海绵', '海绵剂'],
+      ['长效', '长效制剂'],
       ['片', '片剂']
     ];
     return (rules.find(([keyword]) => (name || '').includes(keyword)) || ['', '片剂'])[1];
   };
   const prepareV2Dosage = item => {
+    if (v2LegacyDosageAlias[item.dosageForm]) item.dosageForm = v2LegacyDosageAlias[item.dosageForm];
     if (!v2DosageForms.some(([label]) => label === item.dosageForm)) {
       item.dosageForm = v2DosageFormFor(item.name);
     }
-    if (item.dose == null || item.dose === '') item.dose = '1';
-    item.unit = v2DosageUnit(item.dosageForm);
+    item.unit = v2DosageUnitForItem(item);
+    if (item.unit === '适量') item.dose = '';
+    else if (item.dose == null || item.dose === '') item.dose = '1';
+    if (!v2MealChoices.includes(item.meal)) item.meal = '';
     return item;
   };
   Object.values(medicineLists).flat().forEach(prepareV2Dosage);
@@ -122,6 +168,73 @@
     if (key === 'weight' && item.id === 0) { item.stockDays = 2; item.stockRemaining = 2; }
     if (key === 'lung' && item.id === 2) { item.stockDays = 3; item.stockRemaining = 6; }
   }));
+  drugCard = function (key, item, index) {
+    prepareV2Dosage(item);
+    const prefix = `drug${index}_`;
+    const dup = (medicineLists[key] || []).some(drug => drug.name === item.name.trim()) ||
+      drugDraft.some((drug, i) => i !== index && drug.name.trim() && drug.name.trim() === item.name.trim());
+    const dosageOptions = v2DosageForms.map(([label]) =>
+      `<option value="${esc(label)}" ${label === item.dosageForm ? 'selected' : ''}>${esc(label)}</option>`).join('');
+    return panel(`<div class="spread"><div class="inline"><h2>药品 ${index + 1}</h2>${badge(services[key].name)}</div>${act('移除', 'draft-remove', 'text-action', index)}</div>
+      ${dup ? '<p class="reading-note">当前服务已存在同名用药，请确认是否重复。</p>' : ''}
+      ${field('药品名称', `name="${prefix}name" required maxlength="80" placeholder="请输入药品名称"`, item.name)}
+      <button type="button" class="field v2-picker-row" data-action="v2-open-draft-dosage" data-value="${index}">
+        <span>剂型</span><div class="v2-picker-value"><span data-v2-draft-dosage-value="${index}">${esc(item.dosageForm)}</span><span class="v2-picker-chevron" aria-hidden="true"></span></div>
+      </button>
+      <select name="${prefix}dosageForm" hidden>${dosageOptions}</select>
+      <button type="button" class="field v2-picker-row v2-dose-trigger" data-action="v2-open-confirm-dose" data-value="${index}">
+        <span>单次用量</span><div class="v2-picker-value"><span class="v2-dose-value" data-v2-draft-dose="${index}">${esc(String(item.dose ?? ''))}</span><span class="v2-dose-unit" data-v2-draft-unit="${index}">${esc(item.unit)}</span><span class="v2-picker-chevron" aria-hidden="true"></span></div>
+      </button>
+      <input type="hidden" name="${prefix}dose" value="${esc(String(item.dose ?? ''))}">
+      <input type="hidden" name="${prefix}unit" value="${esc(item.unit)}">
+      ${frequencyField(prefix + 'frequency', item.frequency)}
+      <label class="field">服用与餐关系（选填）<select name="${prefix}meal">
+        <option value=""${item.meal ? '' : ' selected'}>请选择（选填）</option>
+        ${v2MealChoices.map(value => `<option value="${esc(value)}"${value === item.meal ? ' selected' : ''}>${esc(value)}</option>`).join('')}
+      </select></label>
+      <label class="field">提醒开始日期${medicinePicker(prefix + 'start', item.start, '提醒开始日期')}</label>
+      <label class="field">提醒结束日期${medicinePicker(prefix + 'end', item.end, '提醒结束日期', {min: item.start})}</label>
+      <section class="medicine-draft-reminders"><h3>提醒时间</h3>
+        <div data-times="${prefix}time">${reminderFields(item.times, prefix + 'time', item.meal)}</div>
+      </section>`, 'drug-card');
+  };
+
+  readDraft = function (form) {
+    const data = new FormData(form);
+    return drugDraft.map((item, index) => {
+      const prefix = `drug${index}_`;
+      const name = String(data.get(prefix + 'name') || '').trim();
+      const rawForm = String(data.get(prefix + 'dosageForm') || '');
+      const dosageForm = v2DosageForms.some(([label]) => label === rawForm) ? rawForm : v2DosageFormFor(name);
+      const rawUnit = String(data.get(prefix + 'unit') || '');
+      const unit = v2DosageUnitsFor(dosageForm).includes(rawUnit) ? rawUnit : v2DosageUnit(dosageForm, name);
+      const rawDose = String(data.get(prefix + 'dose') ?? '').trim();
+      const dose = unit === '适量' ? '' : (rawDose || item.dose || '1');
+      return {
+        ...item,
+        name,
+        dosageForm,
+        dose,
+        unit,
+        frequency: data.get(prefix + 'frequency'),
+        meal: data.get(prefix + 'meal') || '',
+        start: data.get(prefix + 'start'),
+        end: data.get(prefix + 'end'),
+        times: data.getAll(prefix + 'time'),
+        enabled: true
+      };
+    });
+  };
+
+  blankMedicine = function () {
+    return {name: '', frequency: frequencies[0], meal: '', start: '', end: '', times: reminderTimes(frequencies[0]), enabled: true};
+  };
+
+  actions['v2-open-draft-dosage'] = value => {
+    const form = document.querySelector('#draft-drugs');
+    if (form) openV2PickerSheet('dosage', form, Number(value));
+  };
+
   const originalSaveDrugs = saveDrugs;
   saveDrugs = function (key, items) {
     const receiptId = 'receipt-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
@@ -145,10 +258,17 @@
         </span>
         <span class="service-link">修改 ›</span>
       </span>
-      <span class="inline wrap medication-card-tags">${badge('每次 ' + item.dose + ' ' + item.unit, 'muted')}${badge(item.frequency, 'muted')}${badge(item.meal, 'muted')}${badge('提醒 ' + item.times.join(' / '), ended ? 'muted' : '')}</span>
+      <span class="inline wrap medication-card-tags">${badge('每次 ' + v2DoseLabel(item), 'muted')}${badge(item.frequency, 'muted')}${badge(item.meal, 'muted')}${badge('提醒 ' + item.times.join(' / '), ended ? 'muted' : '')}</span>
       <span class="spread divider-line"><span class="caption">${item.end ? '提醒日期 ' + item.start + ' 至 ' + item.end : '提醒日期 ' + item.start + ' 起 · 长期'}</span>${ended ? badge(item.enabled ? '提醒已结束' : '提醒已停止', 'muted') : ''}</span>
     </button>`;
   };
+
+  function v2PlanPillColor(name, index = 0) {
+    if (name.includes('奥利司他') || name.includes('奥司他韦')) return 'green';
+    if (name.includes('氨溴索')) return 'yellow';
+    if (name.includes('二甲双胍') || name.includes('阿托伐')) return 'blue';
+    return ['green', 'blue', 'yellow'][index % 3];
+  }
 
   function v2StockFloorHtml() {
     const keys = singleService ? [singleService] : Object.keys(services);
@@ -156,22 +276,92 @@
       .filter(({item}) => activeReminder(item) && !item.stockIgnored &&
         typeof item.stockDays === 'number' && item.stockDays <= 3);
     if (!low.length) return '';
-    const cards = low.map(({key, item}) => {
+    const cards = low.map(({key, item}, index) => {
       prepareV2Dosage(item);
-      const detail = `replenish/${key}/${item.id}`;
-      return `<article class="v2-stock-card">
-        <button type="button" class="v2-stock-main" data-route="${esc(detail)}">
-          <span class="v2-stock-thumb">${icon('medicine-icon', {className: 'v2-stock-glyph'})}</span>
-          <span class="v2-stock-copy"><strong>${esc(item.name)}</strong><small>约剩 ${item.stockDays} 天 · 余量 ${esc(String(item.stockRemaining))} ${esc(item.unit)}</small></span>
-        </button>
-        <div class="v2-stock-actions">
-          <button type="button" class="v2-stock-btn" data-route="${esc(detail)}">续方复购</button>
-          <button type="button" class="v2-stock-ignore" data-action="v2-ignore-stock" data-value="${esc(key)}:${item.id}">已处理</button>
-        </div>
+      const color = v2PlanPillColor(item.name, index);
+      const pillSrc = new URL(`./today-medication/assets/pill-${color}.png`, location.href).href;
+      const value = `${key}:${item.id}`;
+      const desc = typeof item.stockRemaining === 'number'
+        ? `还有 ${item.stockDays} 天 · 余量 ${esc(String(item.stockRemaining))} ${esc(item.unit)}`
+        : '余量待确认';
+      return `<article class="todo-card${low.length === 1 ? ' single' : ''}" data-task="${esc(value)}">
+        <span class="pill-icon"><img src="${esc(pillSrc)}" alt="" draggable="false"></span>
+        <div class="todo-info"><div class="todo-name" title="${esc(item.name)}">${esc(item.name)}</div><div class="todo-sub">${desc}</div></div>
+        <button type="button" class="todo-close" data-action="v2-plan-todo-dismiss" data-value="${esc(value)}" aria-label="关闭 ${esc(item.name)} 待办">关闭</button>
+        <button type="button" class="todo-primary" data-action="v2-plan-todo-refill" data-value="${esc(value)}">续方复购</button>
       </article>`;
     }).join('');
-    return `<section class="v2-stock-floor"><header><h3>待办</h3><span>${low.length} 种药即将用完</span></header>
-      <div class="v2-stock-track">${cards}</div></section>`;
+    const dots = low.length > 1 ? low.map((_, index) =>
+      `<button type="button" class="dot${index === 0 ? ' active' : ''}" data-index="${index}" aria-label="待办第 ${index + 1} 条" aria-current="${index === 0}"></button>`).join('') : '';
+    return `<section class="v2-stock-floor v2-plan-todo todo-zone" aria-label="即将用完待办">
+      <div class="carousel" data-v2-plan-carousel>${cards}</div>
+      <div class="pagination" data-v2-plan-pagination>${dots}</div>
+    </section>`;
+  }
+
+  function bindV2PlanTodo(root = document) {
+    root.querySelectorAll('[data-v2-plan-carousel]').forEach(car => {
+      if (car.dataset.v2PlanTodoBound === '1') return;
+      car.dataset.v2PlanTodoBound = '1';
+      const zone = car.closest('.v2-plan-todo');
+      const dots = zone ? [...zone.querySelectorAll('.dot')] : [];
+      const step = () => {
+        const card = car.querySelector('.todo-card');
+        return card ? card.offsetWidth + 9 : 1;
+      };
+      const setActive = index => dots.forEach((dot, i) => {
+        dot.classList.toggle('active', i === index);
+        dot.setAttribute('aria-current', String(i === index));
+      });
+      const go = index => {
+        const next = Math.max(0, Math.min(dots.length ? dots.length - 1 : 0, index));
+        car.scrollTo({left: next * step(), behavior: 'smooth'});
+        setActive(next);
+      };
+      dots.forEach((dot, index) => dot.addEventListener('click', () => go(index)));
+      let scrollTimer;
+      car.addEventListener('scroll', () => {
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(() => {
+          if (!dots.length) return;
+          setActive(Math.max(0, Math.min(dots.length - 1, Math.round(car.scrollLeft / step()))));
+        }, 80);
+      });
+      let drag = null, moved = false, suppressUntil = 0;
+      car.addEventListener('pointerdown', event => {
+        if (event.pointerType !== 'mouse' || event.button !== 0) return;
+        drag = {x: event.clientX, left: car.scrollLeft};
+        moved = false;
+      });
+      const finish = () => {
+        if (!drag) return;
+        const wasMoved = moved;
+        drag = null;
+        car.classList.remove('dragging');
+        if (wasMoved) {
+          suppressUntil = performance.now() + 250;
+          go(Math.round(car.scrollLeft / step()));
+        }
+      };
+      car.addEventListener('pointermove', event => {
+        if (!drag) return;
+        const dx = event.clientX - drag.x;
+        if (Math.abs(dx) > 6) moved = true;
+        if (!moved) return;
+        car.classList.add('dragging');
+        car.scrollLeft = drag.left - dx;
+        event.preventDefault();
+      });
+      car.addEventListener('pointerup', finish);
+      car.addEventListener('pointercancel', finish);
+      car.addEventListener('pointerleave', finish);
+      car.addEventListener('click', event => {
+        if (performance.now() < suppressUntil) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }, true);
+    });
   }
 
   function bindV2StockDrag(root = document) {
@@ -220,17 +410,25 @@
 
   function mountV2DailyStockFloor(iframe) {
     if (!iframe) return;
-    const notifyPendingDoseSheet = () => {
-      if (!window.__v2PendingDoseSheet) return;
-      const pending = window.__v2PendingDoseSheet;
-      window.__v2PendingDoseSheet = null;
+    const notifyPendingReminderSheet = () => {
+      if (!window.__v2PendingReminderSheet) return;
+      const pending = window.__v2PendingReminderSheet;
+      window.__v2PendingReminderSheet = null;
       const payload = typeof pending === 'string' ? {time: pending, channel: ''} : pending;
-      try { iframe.contentWindow?.postMessage({type: 'v2-open-dose-sheet', time: payload.time, channel: payload.channel || ''}, '*'); } catch {}
+      try { iframe.contentWindow?.postMessage({type: 'v2-open-reminder-sheet', time: payload.time, channel: payload.channel || ''}, '*'); } catch {}
+    };
+    const isTodayUi = () => {
+      try { return (iframe.contentWindow?.location?.pathname || '').includes('/today-medication/'); }
+      catch { return (iframe.getAttribute('src') || '').includes('today-medication'); }
     };
     const install = () => {
       let doc;
       try { doc = iframe.contentDocument; } catch { return; }
       if (!doc || !doc.body) return;
+      if (isTodayUi()) {
+        setTimeout(notifyPendingReminderSheet, 150);
+        return;
+      }
       if (!doc.getElementById('v2-daily-floor-styles')) {
         const link = doc.createElement('link');
         link.id = 'v2-daily-floor-styles';
@@ -247,16 +445,16 @@
         home.querySelectorAll('.mv-stock-alert').forEach(node => node.remove());
         const wrap = doc.createElement('div');
         wrap.className = 'v2-daily-embedded-floor';
-        const pillSvg = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="5.5" transform="rotate(-45 12 12)" fill="#e8f8f3" stroke="#2bb49a" stroke-width="1.6"/><path d="M8.1 8.1 15.9 15.9" transform="rotate(-45 12 12)" stroke="#2bb49a" stroke-width="1.6"/></svg>';
+        const pillSvg = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><g transform="rotate(-40 12 12)"><rect x="3" y="8" width="18" height="8" rx="4" fill="#dff6ef" stroke="#31b89e" stroke-width="1.3"/><path d="M12 8h5a4 4 0 0 1 0 8h-5z" fill="#31b89e"/></g></svg>';
         wrap.innerHTML = floorHtml.replace(/<img[^>]*v2-stock-glyph[^>]*>/g, pillSvg);
         wrap.querySelectorAll('.v2-stock-thumb img').forEach(img => {
           const holder = doc.createElement('span');
           holder.innerHTML = pillSvg;
           img.replaceWith(...holder.childNodes);
         });
-        const calendar = home.querySelector('.mv-calendar');
-        if (calendar) home.insertBefore(wrap, calendar);
-        else home.appendChild(wrap);
+        const reminderCard = home.querySelector('.hero') || home.querySelector('.mv-next');
+        if (reminderCard && reminderCard.parentNode) reminderCard.parentNode.insertBefore(wrap, reminderCard.nextSibling);
+        else home.insertBefore(wrap, home.firstChild);
         wrap.querySelectorAll('.v2-stock-btn[data-route]').forEach(btn => {
           btn.addEventListener('click', event => {
             event.preventDefault();
@@ -296,7 +494,7 @@
           const observer = new MutationObserver(() => inject());
           observer.observe(root, {childList: true, subtree: true});
         }
-        setTimeout(notifyPendingDoseSheet, 120);
+        setTimeout(notifyPendingReminderSheet, 120);
       };
       if (doc.readyState === 'complete') run();
       else iframe.addEventListener('load', run, {once: true});
@@ -322,10 +520,12 @@
       `<option value="${esc(value)}" ${value === item.frequency ? 'selected' : ''}>${esc(value)}</option>`).join('')}</select>`;
   }
   function doseField(item) {
-    return `<label class="field v2-dose-field"><span>单次用量</span><div class="v2-dose-control">
-      <input name="dose" type="number" inputmode="decimal" min="0.01" step="any" required placeholder="请输入" value="${esc(String(item.dose ?? ''))}">
-      <span class="v2-dose-unit" data-v2-dose-unit>${esc(v2DosageUnit(item.dosageForm))}</span>
-    </div></label>`;
+    const unit = v2DosageUnitForItem(item);
+    return `<button type="button" class="field v2-picker-row v2-dose-trigger" data-action="v2-open-edit-dose">
+      <span>单次用量</span><div class="v2-picker-value"><span class="v2-dose-value" data-v2-dose-display>${esc(String(item.dose ?? ''))}</span><span class="v2-dose-unit" data-v2-dose-unit>${esc(unit)}</span><span class="v2-picker-chevron" aria-hidden="true"></span></div>
+    </button>
+    <input type="hidden" name="dose" value="${esc(String(item.dose ?? ''))}">
+    <input type="hidden" name="unit" value="${esc(unit)}">`;
   }
 
   function v2AddDays(date, days) {
@@ -356,8 +556,12 @@
         ${panel(`<div class="spread"><span>所属服务</span>${badge(services[key].name)}</div>`, 'medicine-service')}
         ${panel(`<label class="field"><span>药品</span><input name="name" required maxlength="80" value="${esc(item.name)}"></label>` +
           dosageFormField(item) + doseField(item) + frequencyPickerField(item) +
-          `<fieldset class="edit-meal"><legend>餐前 / 餐后</legend><div class="choice-line">${relationOptions.map(value =>
-            `<label>${esc(value === '与进餐无关' ? '不限' : value)}<input type="radio" name="meal" value="${value}" ${value === item.meal ? ' checked' : ''}></label>`).join('')}</div></fieldset>`,
+          `<button type="button" class="field v2-picker-row v2-meal-row" data-action="v2-open-meal">
+            <span>服用与餐关系<small class="v2-optional-tag">选填</small></span>
+            <span class="v2-picker-value"><span data-v2-meal-value>${esc(item.meal || '请选择')}</span><span class="v2-picker-chevron" aria-hidden="true"></span></span>
+          </button>
+          <select name="meal" hidden><option value=""${item.meal ? '' : ' selected'}>请选择（选填）</option>${v2MealChoices.map(value =>
+            `<option value="${esc(value)}"${value === item.meal ? ' selected' : ''}>${esc(value)}</option>`).join('')}</select>`,
           'compact-drug')}
         ${panel(`<label class="switch-label"><span><strong>开启服药提醒</strong><br><small class="caption">关闭提醒不等于停药</small></span>
           <input type="checkbox" name="enabled" role="switch" ${item.enabled ? 'checked' : ''}></label>
@@ -426,8 +630,11 @@
     const dosageForm = v2DosageForms.some(([label]) => label === data.get('dosageForm'))
       ? data.get('dosageForm')
       : v2DosageFormFor(name);
-    const dose = String(data.get('dose') ?? '').trim();
-    if (!dose || !Number.isFinite(Number(dose)) || Number(dose) <= 0) {
+    const rawUnit = String(data.get('unit') || '');
+    const unit = v2DosageUnitsFor(dosageForm).includes(rawUnit) ? rawUnit : v2DosageUnit(dosageForm, name);
+    const rawDose = String(data.get('dose') ?? '').trim();
+    const dose = unit === '适量' ? '' : rawDose;
+    if (unit !== '适量' && (!dose || !Number.isFinite(Number(dose)) || Number(dose) <= 0)) {
       if (form.elements.dose) form.elements.dose.reportValidity();
       return;
     }
@@ -444,7 +651,7 @@
     Object.assign(item, {
       name,
       frequency: data.get('frequency'),
-      meal: data.get('meal'),
+      meal: data.get('meal') || '',
       times: data.getAll('time'),
       enabled: data.has('enabled'),
       start,
@@ -452,7 +659,7 @@
       longTerm,
       dosageForm,
       dose,
-      unit: v2DosageUnit(dosageForm)
+      unit
     });
     go(medicationListRoute, true);
     flash('用药已更新');
@@ -479,7 +686,7 @@
         ${panel(`<h3 class="v2-detail-heading">用药信息</h3>
           <dl class="v2-detail-list">
             ${detailRow('剂型', item.dosageForm)}
-            ${detailRow('单次用量', String(item.dose) + ' ' + item.unit)}
+            ${detailRow('单次用量', v2DoseLabel(item))}
             ${detailRow('用药频次', item.frequency)}
             ${detailRow('服药要求', item.meal)}
             ${detailRow('提醒时间', item.times.join(' / '))}
@@ -498,9 +705,26 @@
   };
   document.addEventListener('change', event => {
     const select = event.target;
-    if (!(select instanceof HTMLSelectElement) || select.name !== 'dosageForm' || !select.form) return;
-    const unit = select.form.querySelector('[data-v2-dose-unit]');
-    if (unit) unit.textContent = v2DosageUnit(select.value);
+    if (!(select instanceof HTMLSelectElement) || !select.name.endsWith('dosageForm') || !select.form) return;
+    const match = select.name.match(/^drug(\d+)_dosageForm$/);
+    const index = match ? Number(match[1]) : null;
+    const nameInput = select.form.querySelector(index === null ? 'input[name="name"]' : `input[name="drug${index}_name"]`);
+    const unitValue = v2DosageUnit(select.value, nameInput?.value || '');
+    const unit = index === null ? select.form.querySelector('[data-v2-dose-unit]') : select.form.querySelector(`[data-v2-draft-unit="${index}"]`);
+    if (unit) unit.textContent = unitValue;
+    const hiddenName = index === null ? 'unit' : `drug${index}_unit`;
+    const hidden = select.form.querySelector(`input[name="${hiddenName}"]`);
+    if (hidden) hidden.value = unitValue;
+    const doseName = index === null ? 'dose' : `drug${index}_dose`;
+    const doseInput = select.form.querySelector(`input[name="${doseName}"]`);
+    const doseDisplay = index === null ? select.form.querySelector('[data-v2-dose-display]') : select.form.querySelector(`[data-v2-draft-dose="${index}"]`);
+    if (unitValue === '适量') {
+      if (doseInput) doseInput.value = '';
+      if (doseDisplay) doseDisplay.textContent = '';
+    } else if (doseInput && !doseInput.value) {
+      doseInput.value = '1';
+      if (doseDisplay) doseDisplay.textContent = '1';
+    }
   });
 
   let v2PickerKind = '';
@@ -512,8 +736,13 @@
     return form?.querySelector(v2PickerIndex === null ? `select[name="${name}"]` : `select[name="drug${v2PickerIndex}_${name}"]`);
   }
   function v2PickerValueNode(form, kind) {
-    if (v2PickerIndex === null) return form?.querySelector(kind === 'dosage' ? '[data-v2-dosage-value]' : kind === 'meal' ? 'select[name="meal"]' : '[data-v2-frequency-value]');
-    const attr = kind === 'dosage' ? 'dosage' : kind === 'meal' ? 'meal' : 'frequency';
+    if (kind === 'meal') {
+      return v2PickerIndex === null
+        ? (form?.querySelector('[data-v2-meal-value]') || form?.querySelector('select[name="meal"]'))
+        : form?.querySelector(`[data-v2-draft-meal-value="${v2PickerIndex}"]`);
+    }
+    if (v2PickerIndex === null) return form?.querySelector(kind === 'dosage' ? '[data-v2-dosage-value]' : '[data-v2-frequency-value]');
+    const attr = kind === 'dosage' ? 'dosage' : 'frequency';
     return form?.querySelector(`[data-v2-draft-${attr}-value="${v2PickerIndex}"]`);
   }
   function openV2PickerSheet(kind, scopeForm = null, index = null) {
@@ -525,17 +754,17 @@
     if (kind === 'dosage') {
       const select = v2PickerSelect(form, 'dosage');
       v2PickerDraft = select?.value || v2DosageForms[0][0];
-      const cards = v2DosageForms.map(([label, unit]) => {
+      const cards = v2DosageForms.map(([label]) => {
         const selected = label === v2PickerDraft;
-        return `<button type="button" class="v2-option-card${selected ? ' is-selected' : ''}" role="radio" aria-checked="${selected}" data-action="v2-pick-option" data-value="${esc(label)}">
-          <span class="v2-option-copy"><strong>${esc(label)}</strong><small>单次用量 · ${esc(unit)}</small></span>
+        return `<button type="button" class="v2-option-card v2-dosage-option${selected ? ' is-selected' : ''}" role="radio" aria-checked="${selected}" data-action="v2-pick-option" data-value="${esc(label)}">
+          <span class="v2-dosage-glyph" aria-hidden="true">${esc(label.slice(0, 1))}</span>
+          <span class="v2-option-copy"><strong>${esc(label)}</strong></span>
           <span class="v2-option-check" aria-hidden="true"></span>
         </button>`;
       }).join('');
-      openSheet('选择剂型', `<p class="v2-picker-hint">选择剂型后，单次用量单位会自动更新</p>
-        <div class="v2-option-grid" role="radiogroup" aria-label="选择剂型">${cards}</div>
+      openSheet('选择剂型', `<div class="v2-option-grid v2-option-grid--single v2-dosage-list" role="radiogroup" aria-label="选择剂型">${cards}</div>
         <button type="button" class="btn v2-picker-confirm" data-action="v2-confirm-picker">确定</button>`,
-        'full-sheet v2-picker-sheet');
+        'full-sheet v2-picker-sheet v2-dosage-sheet');
     } else if (kind === 'frequency') {
       const select = v2PickerSelect(form, 'frequency');
       v2PickerDraft = select?.value || frequencies[0];
@@ -552,12 +781,12 @@
         'full-sheet v2-picker-sheet');
     } else {
       const select = v2PickerSelect(form, 'meal');
-      v2PickerDraft = select?.value || relationOptions[0];
-      const cards = relationOptions.map(value => {
+      v2PickerDraft = select?.value || '';
+      const cards = v2MealChoices.map(value => {
         const selected = value === v2PickerDraft;
-        const label = value === '与进餐无关' ? '与进餐无关（不限）' : value;
+        const tip = value === '餐前' ? '饭前服用' : '饭后服用';
         return `<button type="button" class="v2-option-card${selected ? ' is-selected' : ''}" role="radio" aria-checked="${selected}" data-action="v2-pick-option" data-value="${esc(value)}">
-          <span class="v2-option-copy"><strong>${esc(label)}</strong><small>${esc(value === '餐前' ? '饭前服用' : value === '餐后' ? '饭后服用' : '不受进餐时间限制')}</small></span>
+          <span class="v2-option-copy"><strong>${esc(value)}</strong><small>${esc(tip)}</small></span>
           <span class="v2-option-check" aria-hidden="true"></span>
         </button>`;
       }).join('');
@@ -566,10 +795,123 @@
         <button type="button" class="btn v2-picker-confirm" data-action="v2-confirm-picker">确定</button>`,
         'full-sheet v2-picker-sheet');
     }
-    sheet.querySelector('.v2-option-card.is-selected')?.focus({preventScroll: true});
+    if (kind === 'dosage') {
+      const list = sheet.querySelector('.v2-dosage-list');
+      const selected = list?.querySelector('.v2-dosage-option.is-selected');
+      if (list) {
+        list.scrollTop = selected
+          ? Math.max(0, selected.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop)
+          : 0;
+      }
+    } else {
+      sheet.querySelector('.v2-option-card.is-selected')?.focus({preventScroll: true});
+    }
   }
+  let v2DoseCtx = null;
+  function v2DoseTargets(form, index) {
+    return {
+      doseName: index === null ? 'dose' : `drug${index}_dose`,
+      unitName: index === null ? 'unit' : `drug${index}_unit`,
+      display: index === null ? form.querySelector('[data-v2-dose-display]') : form.querySelector(`[data-v2-draft-dose="${index}"]`),
+      unitDisplay: index === null ? form.querySelector('[data-v2-dose-unit]') : form.querySelector(`[data-v2-draft-unit="${index}"]`)
+    };
+  }
+  function openV2DoseEditor(form, index = null) {
+    if (!form) return;
+    const targets = v2DoseTargets(form, index);
+    const doseInput = form.querySelector(`input[name="${targets.doseName}"]`);
+    const unitInput = form.querySelector(`input[name="${targets.unitName}"]`);
+    const dosageSelect = form.querySelector(index === null ? 'select[name="dosageForm"]' : `select[name="drug${index}_dosageForm"]`);
+    const nameInput = form.querySelector(index === null ? 'input[name="name"]' : `input[name="drug${index}_name"]`);
+    const dosageForm = dosageSelect?.value || v2DosageForms[0][0];
+    const formUnits = v2DosageUnitsFor(dosageForm);
+    const rawUnit = unitInput?.value || targets.unitDisplay?.textContent?.trim() || formUnits[0];
+    const currentUnit = formUnits.includes(rawUnit) ? rawUnit : v2DosageUnit(dosageForm, nameInput?.value || '');
+    const asNeeded = currentUnit === '适量';
+    const currentDose = asNeeded ? '' : (doseInput?.value || '1');
+    v2DoseCtx = {form, index, currentUnit, dosageForm};
+    const units = formUnits.map(unit =>
+      `<button type="button" class="v2-dose-unit-option${unit === currentUnit ? ' is-selected' : ''}" role="radio" aria-checked="${unit === currentUnit}" data-action="v2-dose-unit" data-value="${esc(unit)}">${esc(unit)}</button>`).join('');
+    const disableAttr = asNeeded ? ' disabled' : '';
+    openSheet('单次用量', `<div class="v2-dose-editor${asNeeded ? ' is-as-needed' : ''}">
+      <section class="v2-dose-section">
+        <div class="v2-dose-label-row"><span>用量</span></div>
+        <div class="v2-dose-stepper">
+          <button type="button" data-action="v2-dose-step" data-value="-1" aria-label="减少用量"${disableAttr}>−</button>
+          <div class="v2-dose-stepper-value">
+            <input id="v2-dose-editor-input" type="number" inputmode="decimal" min="0.01" step="any" value="${esc(String(currentDose))}" aria-label="单次用量"${disableAttr}>
+            <span data-v2-dose-editor-unit${asNeeded ? ' hidden' : ''}>${esc(currentUnit)}</span>
+          </div>
+          <button type="button" data-action="v2-dose-step" data-value="1" aria-label="增加用量"${disableAttr}>+</button>
+        </div>
+      </section>
+      <section class="v2-dose-section">
+        <div class="v2-dose-label-row"><span>单位</span></div>
+        <div class="v2-dose-unit-grid" role="radiogroup" aria-label="选择单位">${units}</div>
+      </section>
+      <button type="button" class="btn v2-dose-confirm" data-action="v2-dose-confirm">确定</button>
+    </div>`, 'v2-dose-sheet');
+    requestAnimationFrame(() => {
+      if (!asNeeded) document.getElementById('v2-dose-editor-input')?.focus({preventScroll: true});
+    });
+  }
+  actions['v2-open-edit-dose'] = () => openV2DoseEditor(document.querySelector('#edit-drug'), null);
+  actions['v2-open-confirm-dose'] = value => openV2DoseEditor(document.querySelector('#draft-drugs'), Number(value));
+  actions['v2-open-plan-dose'] = value => openV2DoseEditor(document.querySelector('#new-plan-form'), Number(value));
+  actions['v2-dose-step'] = value => {
+    const input = document.getElementById('v2-dose-editor-input');
+    if (!input || input.disabled) return;
+    const current = Number(input.value);
+    const base = Number.isFinite(current) ? current : 0;
+    const next = Math.max(0.01, Math.round((base + Number(value)) * 100) / 100);
+    input.value = String(next);
+  };
+  actions['v2-dose-unit'] = value => {
+    if (!v2DoseCtx) return;
+    const asNeeded = value === '适量';
+    v2DoseCtx.currentUnit = value;
+    sheet.querySelectorAll('.v2-dose-unit-option').forEach(btn => {
+      const selected = btn.dataset.value === value;
+      btn.classList.toggle('is-selected', selected);
+      btn.setAttribute('aria-checked', String(selected));
+    });
+    const editor = sheet.querySelector('.v2-dose-editor');
+    editor?.classList.toggle('is-as-needed', asNeeded);
+    const input = document.getElementById('v2-dose-editor-input');
+    if (input) {
+      input.disabled = asNeeded;
+      if (asNeeded) input.value = '';
+      else if (!input.value.trim()) input.value = '1';
+    }
+    sheet.querySelectorAll('[data-action="v2-dose-step"]').forEach(btn => { btn.disabled = asNeeded; });
+    const unitLabel = sheet.querySelector('[data-v2-dose-editor-unit]');
+    if (unitLabel) unitLabel.hidden = asNeeded;
+  };
+  actions['v2-dose-confirm'] = () => {
+    if (!v2DoseCtx) { sheet.close(); return; }
+    const input = document.getElementById('v2-dose-editor-input');
+    const asNeeded = v2DoseCtx.currentUnit === '适量';
+    const dose = asNeeded ? '' : String(input?.value || '').trim();
+    if (!asNeeded && (!dose || !Number.isFinite(Number(dose)) || Number(dose) <= 0)) {
+      flash('请输入大于 0 的单次用量');
+      input?.focus();
+      return;
+    }
+    const {form, index, currentUnit} = v2DoseCtx;
+    const targets = v2DoseTargets(form, index);
+    const doseInput = form.querySelector(`input[name="${targets.doseName}"]`);
+    const unitInput = form.querySelector(`input[name="${targets.unitName}"]`);
+    if (doseInput) doseInput.value = dose;
+    if (unitInput) unitInput.value = currentUnit;
+    if (targets.display) targets.display.textContent = dose;
+    if (targets.unitDisplay) targets.unitDisplay.textContent = currentUnit;
+    v2DoseCtx = null;
+    sheet.close();
+  };
+
   actions['v2-open-dosage'] = () => openV2PickerSheet('dosage');
   actions['v2-open-frequency'] = () => openV2PickerSheet('frequency');
+  actions['v2-open-meal'] = () => openV2PickerSheet('meal');
   actions['v2-pick-option'] = value => {
     v2PickerDraft = value;
     sheet.querySelectorAll('.v2-option-card').forEach(btn => {
@@ -580,7 +922,7 @@
   };
   actions['v2-confirm-picker'] = () => {
     const form = v2PickerForm || document.querySelector('#edit-drug');
-    if (!form || !v2PickerDraft) { sheet.close(); return; }
+    if (!form || (v2PickerKind !== 'meal' && !v2PickerDraft)) { sheet.close(); return; }
     if (v2PickerKind === 'dosage') {
       const select = v2PickerSelect(form, 'dosage');
       if (select && select.value !== v2PickerDraft) {
@@ -589,10 +931,15 @@
       }
       const label = v2PickerValueNode(form, 'dosage');
       if (label) label.textContent = v2PickerDraft;
+      const nameInput = form.querySelector(v2PickerIndex === null ? 'input[name="name"]' : `input[name="drug${v2PickerIndex}_name"]`);
+      const unitValue = v2DosageUnit(v2PickerDraft, nameInput?.value || '');
       const unit = v2PickerIndex === null
         ? form.querySelector('[data-v2-dose-unit]')
         : form.querySelector(`[data-v2-draft-unit="${v2PickerIndex}"]`);
-      if (unit) unit.textContent = v2DosageUnit(v2PickerDraft);
+      if (unit) unit.textContent = unitValue;
+      const hiddenUnitName = v2PickerIndex === null ? 'unit' : `drug${v2PickerIndex}_unit`;
+      const hiddenUnit = form.querySelector(`input[name="${hiddenUnitName}"]`);
+      if (hiddenUnit) hiddenUnit.value = unitValue;
     } else {
       const select = v2PickerSelect(form, v2PickerKind);
       if (select && select.value !== v2PickerDraft) {
@@ -600,11 +947,23 @@
         select.dispatchEvent(new Event('change', {bubbles: true}));
       }
       const label = v2PickerValueNode(form, v2PickerKind);
-      if (label) label.textContent = v2PickerDraft;
+      if (label) label.textContent = v2PickerKind === 'meal' ? (v2PickerDraft || '请选择') : v2PickerDraft;
     }
     sheet.close();
   };
 
+  actions['v2-plan-todo-refill'] = value => {
+    const [key, rawId] = String(value || '').split(':');
+    if (key && rawId) go(`replenish/${key}/${rawId}`);
+  };
+  actions['v2-plan-todo-dismiss'] = value => {
+    const [key, rawId] = String(value || '').split(':');
+    const item = (medicineLists[key] || []).find(row => String(row.id) === rawId);
+    if (!item) return;
+    item.stockIgnored = true;
+    flash('已关闭本条待办');
+    render(true);
+  };
   actions['v2-ignore-stock'] = value => {
     const [key, rawId] = String(value || '').split(':');
     const item = (medicineLists[key] || []).find(row => String(row.id) === rawId);
@@ -722,10 +1081,12 @@
   }
 
   function draftDoseField(item, index) {
-    return `<label class="field v2-dose-field"><span>单次用量</span><div class="v2-dose-control">
-      <input name="drug${index}_dose" type="number" inputmode="decimal" min="0.01" step="any" required placeholder="请输入" value="${esc(String(item.dose ?? ''))}">
-      <span class="v2-dose-unit" data-v2-draft-unit="${index}">${esc(v2DosageUnit(item.dosageForm))}</span>
-    </div></label>`;
+    const unit = v2DosageUnitForItem(item);
+    return `<button type="button" class="field v2-picker-row v2-dose-trigger" data-action="v2-open-plan-dose" data-value="${index}">
+      <span>单次用量</span><div class="v2-picker-value"><span class="v2-dose-value" data-v2-draft-dose="${index}">${esc(String(item.dose ?? ''))}</span><span class="v2-dose-unit" data-v2-draft-unit="${index}">${esc(unit)}</span><span class="v2-picker-chevron" aria-hidden="true"></span></div>
+    </button>
+    <input type="hidden" name="drug${index}_dose" value="${esc(String(item.dose ?? ''))}">
+    <input type="hidden" name="drug${index}_unit" value="${esc(unit)}">`;
   }
 
   function draftFrequencyField(item, index) {
@@ -740,9 +1101,9 @@
   function draftMealField(item, index) {
     const prefix = `drug${index}_`;
     return `<button type="button" class="field v2-picker-row" data-v2-draft-picker="meal" data-index="${index}">
-      <span>服用与餐关系</span><div class="v2-picker-value"><span data-v2-draft-meal-value="${index}">${esc(item.meal)}</span><span class="v2-picker-chevron" aria-hidden="true"></span></div>
+      <span>服用与餐关系（选填）</span><div class="v2-picker-value"><span data-v2-draft-meal-value="${index}">${esc(item.meal || '请选择')}</span><span class="v2-picker-chevron" aria-hidden="true"></span></div>
     </button>
-    <select name="${prefix}meal" hidden>${relationOptions.map(value =>
+    <select name="${prefix}meal" hidden><option value=""${item.meal ? '' : ' selected'}>请选择（选填）</option>${v2MealChoices.map(value =>
       `<option value="${esc(value)}" ${value === item.meal ? 'selected' : ''}>${esc(value)}</option>`).join('')}</select>`;
   }
 
@@ -772,7 +1133,7 @@
         const prefix = select.name.replace(/frequency$/, '');
         const index = Number(prefix.match(/^drug(\d+)_/)?.[1] || 0);
         const times = reminderTimes(select.value);
-        const meal = form.elements[prefix + 'meal']?.value || '餐后';
+        const meal = form.elements[prefix + 'meal']?.value || '';
         const timeRows = form.querySelector(`[data-times="${prefix}time"]`);
         if (timeRows) timeRows.innerHTML = reminderFields(times, prefix + 'time', meal);
         const entry = v2PlanDraft?.entries[index];
@@ -848,8 +1209,14 @@
         flash('请填写药品名称');
         return;
       }
-      const dose = String(data.get(prefix + 'dose') || '').trim();
-      if (!dose || !Number.isFinite(Number(dose)) || Number(dose) <= 0) {
+      const doseForm = v2DosageForms.some(([label]) => label === data.get(prefix + 'dosageForm'))
+        ? data.get(prefix + 'dosageForm')
+        : v2DosageFormFor(name);
+      const rawUnit = String(data.get(prefix + 'unit') || '');
+      const unit = v2DosageUnitsFor(doseForm).includes(rawUnit) ? rawUnit : v2DosageUnit(doseForm, name);
+      const rawDose = String(data.get(prefix + 'dose') || '').trim();
+      const dose = unit === '适量' ? '' : rawDose;
+      if (unit !== '适量' && (!dose || !Number.isFinite(Number(dose)) || Number(dose) <= 0)) {
         form.elements[prefix + 'dose']?.reportValidity();
         return;
       }
@@ -863,22 +1230,19 @@
         form.elements[prefix + 'end']?.reportValidity();
         return;
       }
-      const doseForm = v2DosageForms.some(([label]) => label === data.get(prefix + 'dosageForm'))
-        ? data.get(prefix + 'dosageForm')
-        : v2DosageFormFor(name);
       parsed.push({
         key: entries[index].key,
         item: {
           name,
           frequency: data.get(prefix + 'frequency') || frequencies[0],
-          meal: data.get(prefix + 'meal') || '餐后',
+          meal: data.get(prefix + 'meal') || '',
           times: data.getAll(prefix + 'time'),
           enabled: true,
           start,
           end,
           dosageForm: doseForm,
           dose,
-          unit: v2DosageUnit(doseForm)
+          unit
         }
       });
     }
@@ -909,13 +1273,18 @@
   }
   bindMiniProgramClose();
   window.addEventListener('message', event => {
-    if (event.data?.type === 'patient-miniapp:v2-open-checkin') {
+    if (event.data?.type === 'patient-miniapp:v2-open-reminder') {
       window.__v2MedTab = 'daily';
-      window.__v2PendingDoseSheet = {
+      window.__v2PendingReminderSheet = {
         time: event.data.time || '18:30',
         channel: event.data.channel || 'S-RX'
       };
       if (pages.medications) go(medicationListRoute);
+      return;
+    }
+    if (event.data?.type === 'patient-miniapp:v2-open-plan-tab') {
+      window.__v2MedTab = 'plan';
+      document.querySelector('.v2-med-tabs [data-v2-med-tab="plan"]')?.click();
       return;
     }
     if (event.data?.type === 'patient-miniapp:v2-open-replenish') {

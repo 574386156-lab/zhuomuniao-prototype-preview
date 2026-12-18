@@ -122,18 +122,23 @@
   const routineStorageKey = 'zmn.prototype.medication.routine.v1';
   const mealChoices = ['餐前', '餐后'];
   const dosageForms = [
+    {label: '液体剂型', unit: '瓶'},
+    {label: '注射剂型', unit: '支'},
+    {label: '输液剂', unit: '瓶'},
+    {label: '眼用剂型', unit: '支'},
+    {label: '散剂', unit: '袋'},
+    {label: '浸出剂型', unit: '瓶'},
     {label: '片剂', unit: '片'},
     {label: '胶囊剂', unit: '粒'},
-    {label: '颗粒剂', unit: '袋'},
-    {label: '丸剂', unit: '颗'},
-    {label: '口服液', unit: '支'},
-    {label: '溶液剂', unit: '毫升'},
-    {label: '注射剂', unit: '支'},
-    {label: '软膏剂', unit: '克'},
-    {label: '滴眼剂', unit: '滴'},
-    {label: '喷雾剂', unit: '揿'},
-    {label: '贴剂', unit: '贴'},
-    {label: '栓剂', unit: '枚'}
+    {label: '丸剂剂型', unit: '丸'},
+    {label: '软膏剂型', unit: '支'},
+    {label: '硬膏剂型', unit: '贴'},
+    {label: '栓剂', unit: '枚'},
+    {label: '气雾剂', unit: '瓶'},
+    {label: '长效制剂', unit: '支'},
+    {label: '膜剂', unit: '张'},
+    {label: '海绵剂', unit: '块'},
+    {label: '其它剂型', unit: '个'}
   ];
   function dosageFormFor(med) {
     const matched = dosageForms.find(form => form.unit === med.unit);
@@ -541,92 +546,10 @@
     return '超时 ' + Math.floor(elapsed / 60) + ' 小时' + (rest ? ' ' + rest + ' 分钟' : '');
   }
 
-  function miniSlotState(slot, isToday) {
-    const pending = slot.items.filter(item => !item.checked).length;
-    if (!pending) return 'complete';
-    if (!isToday) return 'overdue';
-    const clock = localTime(new Date());
-    if (slot.time > clock) return 'upcoming';
-    return slot.time === clock ? 'due' : 'overdue';
-  }
-
-  function miniSlotNote(slot, state, isToday) {
-    const pending = slot.items.filter(item => !item.checked).length;
-    if (!pending) return '';
-    if (!isToday) return pending + ' 项待补卡';
-    if (state === 'upcoming') return '';
-    if (state === 'due') return '现在';
-    return overdueLabel(slot.time);
-  }
-
-  function nextDose(slots) {
-    const clock = localTime(new Date());
-    const pending = slot => slot.items.some(item => !item.checked);
-    const nextToday = slots.find(slot => slot.time >= clock && pending(slot));
-    if (nextToday) return {date: selectedDate, time: nextToday.time, tomorrow: false};
-    const date = shiftDate(selectedDate, 1);
-    const later = daySlots(date);
-    return later.length ? {date, time: later[0].time, tomorrow: true} : null;
-  }
-
-  function takenStreak() {
-    let streak = 0;
-    for (let offset = 0; offset < 31; offset++) {
-      const date = shiftDate(today(), -offset);
-      const items = daySlots(date).flatMap(slot => slot.items).filter(item => item.remindersEnabled);
-      if (!items.length) {
-        if (!offset) continue;
-        break;
-      }
-      const complete = items.every(item => item.checked && item.outcome === 'taken');
-      if (!complete) {
-        if (!offset) continue;
-        break;
-      }
-      streak += 1;
-    }
-    return streak;
-  }
-
   function weekStartOf(date) {
     const day = new Date(date + 'T12:00:00');
     day.setDate(day.getDate() - day.getDay());
     return dateKey(day);
-  }
-
-  function miniHero(slots, isToday) {
-    const done = slots.filter(slot => slot.items.every(item => item.checked)).length;
-    const percent = slots.length ? Math.round(done / slots.length * 100) : 0;
-    return '<section class="mv-hero"><div class="mv-hero-copy"><p class="mv-hero-label">' + icon('pill') +
-      (isToday ? '今日服药' : '当日用药') + '</p><h2>' + (isToday ? '今日服药进度' : simpleDate(selectedDate) + ' 服药进度') +
-      '</h2><p class="mv-hero-sub">' + (slots.length
-        ? '已完成 <strong>' + done + ' / ' + slots.length + '</strong> 次'
-        : (isToday ? '今天暂无用药安排' : '当天没有用药安排')) + '</p></div>' +
-      '<div class="mv-ring" style="--value:' + percent + '" role="img" aria-label="已完成 ' + percent + '%">' +
-      '<div class="mv-ring-face"><strong>' + percent + '%</strong><span>已完成</span></div></div></section>';
-  }
-
-  function miniStats(slots, isToday) {
-    const streak = takenStreak();
-    let primary;
-    if (isToday) {
-      const dose = nextDose(slots);
-      primary = dose
-        ? '<section class="mv-stat"><header><span>下次服药</span>' + icon('clock') + '</header><strong>' +
-          (dose.tomorrow ? '<small>明天</small>' : '') + escapeHtml(dose.time) + '</strong><p>' +
-          timeDistance(new Date(dose.date + 'T' + dose.time + ':00')) + '</p></section>'
-        : '<section class="mv-stat"><header><span>下次服药</span>' + icon('clock') + '</header><strong>—</strong>' +
-          '<p>今日暂无用药安排</p></section>';
-    } else {
-      const pending = slots.flatMap(slot => slot.items).filter(item => !item.checked).length;
-      primary = slots.length
-        ? '<section class="mv-stat"><header><span>待补卡</span>' + icon('clock') + '</header><strong>' + pending +
-          ' 次</strong><p>' + (pending ? '可在下方补卡' : '当日已全部记录') + '</p></section>'
-        : '<section class="mv-stat"><header><span>待补卡</span>' + icon('clock') + '</header><strong>—</strong>' +
-          '<p>当日无用药安排</p></section>';
-    }
-    return '<div class="mv-stats">' + primary + '<section class="mv-stat"><header><span>连续按时</span>' + icon('check') +
-      '</header><strong>' + streak + ' 天</strong><p>' + (streak ? '保持得很好' : '从今天开始记录') + '</p></section></div>';
   }
 
   function miniMonthPanel() {
@@ -689,57 +612,126 @@
         : '<div class="mv-week" role="group" aria-label="按日期查看用药">' + weekCells + '</div>') + '</section>';
   }
 
-  function miniDoseCard(slot, isToday, showPlan) {
-    const state = miniSlotState(slot, isToday);
-    const rows = slot.items.map(item => {
-      let control;
-      if (item.checked) {
-        control = '<span class="mv-outcome' + (item.outcome === 'taken' ? ' is-taken' : '') + '">' +
-          (item.outcome === 'taken' ? icon('check') : '') + escapeHtml(outcomeName(item.outcome)) + '</span>';
-      } else if (state === 'overdue') {
-        control = button('check', item.planId, '补卡', 'mv-check dose-check-trigger');
-      } else {
-        control = button('take-now', item.planId, '服用', 'mv-check dose-check-trigger');
+  function miniNextReminder() {
+    const todayKey = today();
+    const clock = localTime(new Date());
+    let targetDate = todayKey;
+    let targetSlot = daySlots(todayKey).find(slot => slot.time >= clock) || null;
+    let tomorrow = false;
+    if (!targetSlot) {
+      const nextDate = shiftDate(todayKey, 1);
+      const later = daySlots(nextDate);
+      if (later.length) {
+        targetDate = nextDate;
+        targetSlot = later[0];
+        tomorrow = true;
       }
-      const sceneCode = v2SceneCodeForDrug(item.name);
-      return '<div class="mv-dose-row"><div class="mv-dose-copy"><div class="mv-dose-title"><h3>' + escapeHtml(item.name) + '</h3>' +
-        (sceneCode ? '<span class="mv-dose-scene">场景码 ' + escapeHtml(sceneCode) + '</span>' : '') + '</div><p>每次 ' +
-        escapeHtml(item.dose + ' ' + item.unit) +
-        (showPlan && item.treatmentName ? ' · ' + escapeHtml(item.treatmentName) : '') + '</p></div>' +
-        '<div class="mv-dose-action">' + control + '</div></div>';
-    }).join('');
-    const note = miniSlotNote(slot, state, isToday);
-    return '<article class="mv-dose" id="slot-' + escapeHtml(slot.time) + '" data-time="' + escapeHtml(slot.time) +
-      '" data-state="' + state + '"><div class="mv-dose-time"><strong>' + escapeHtml(slot.time) + '</strong>' +
-      '</div><div class="mv-dose-body">' + rows + (note ? '<span class="mv-dose-note">' + escapeHtml(note) + '</span>' : '') +
-      '</div></article>';
+    }
+    if (!targetSlot) {
+      return '<section class="hero is-empty"><div class="hero-eyebrow"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.3 1.5"/></svg>下次用药提醒</div>' +
+        '<h2>暂无用药提醒</h2><p class="hero-empty">创建用药计划后，会按设定时间提醒您。</p></section>';
+    }
+    const count = targetSlot.items.length;
+    const names = targetSlot.items.map(item => item.name);
+    const drugLine = count === 1 ? escapeHtml(names[0])
+      : escapeHtml((count === 2 ? names : names.slice(0, 2)).join(' · ')) + (count > 2 ? ' 等 ' + count + ' 种药' : '');
+    const countdown = tomorrow ? '明天' : timeDistance(new Date(targetDate + 'T' + targetSlot.time + ':00'));
+    return '<button type="button" class="hero" data-action="open-v2-reminder-sheet" data-id="' + escapeHtml(targetSlot.time) +
+      '" data-date="' + escapeHtml(targetDate) + '"><div class="hero-eyebrow"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.3 1.5"/></svg>下次用药提醒</div>' +
+      '<div class="hero-main"><div class="hero-time">' + escapeHtml(targetSlot.time) + '</div><div class="hero-rest">' + escapeHtml(countdown) + '</div></div>' +
+      '<div class="hero-sub">' + drugLine + '</div>' +
+      '<div class="hero-art" aria-hidden="true"><span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span>' +
+      '<div class="cap capsule"></div><div class="pill-yellow"></div></div></button>';
   }
 
-  function dailySortRank(slot, isToday) {
-    const state = miniSlotState(slot, isToday);
-    return state === 'complete' ? 2 : state === 'overdue' ? 1 : 0;
+  function miniDateSwitch() {
+    const todayKey = today();
+    const tomorrowKey = shiftDate(todayKey, 1);
+    return '<div class="mv-date-switch" role="group" aria-label="查看用药日期">' +
+      '<button type="button" class="' + (selectedDate === todayKey ? 'is-active' : '') + '" data-action="pick-date" data-id="' + todayKey + '">今天</button>' +
+      '<button type="button" class="' + (selectedDate === tomorrowKey ? 'is-active' : '') + '" data-action="pick-date" data-id="' + tomorrowKey + '">明天</button>' +
+      '</div>';
+  }
+
+  function miniPlanEntry() {
+    const active = api.get(pid).plans.filter(plan => plan.status === 'active' && plan.remindersEnabled !== false && inScope(plan)).length;
+    return '<button type="button" class="mv-plan-entry" data-action="v2-open-plan-tab"><span class="mv-plan-entry-icon">' +
+      icon('plan') + '</span><span class="mv-plan-entry-copy"><strong>我的用药计划</strong><small>' + active +
+      ' 个进行中的提醒计划 · 修改时间或新增药品</small></span><span class="mv-next-link">管理 ›</span></button>';
+  }
+
+  function mvDrugTone(name, index) {
+    if (name.includes('奥利司他')) return '';
+    if (name.includes('二甲双胍')) return ' blue';
+    if (name.includes('氨溴索')) return ' yellow';
+    if (name.includes('阿托伐')) return ' blue';
+    return ['', ' blue', ' yellow'][index % 3];
+  }
+
+  function mvTimeline(slots) {
+    if (!slots.length) return '';
+    const plans = new Map(api.get(pid).plans.map(plan => [plan.id, plan]));
+    let itemIndex = 0;
+    return slots.slice().sort((first, second) => first.time.localeCompare(second.time)).map(slot => {
+      const cards = slot.items.map(item => {
+        const plan = plans.get(item.planId);
+        const frequency = plan ? api.frequencyFor(plan) : null;
+        const meal = plan?.meal || '';
+        const scene = v2SceneCodeForDrug(item.name);
+        const tone = mvDrugTone(item.name, itemIndex++);
+        const toneClass = tone === ' blue' ? ' blue-bg' : tone === ' yellow' ? ' yellow-bg' : '';
+        const desc = '每次 ' + escapeHtml(item.dose + ' ' + item.unit) +
+          (frequency?.label ? ' · ' + escapeHtml(frequency.label) : '') +
+          (meal ? ' · ' + escapeHtml(meal) : '');
+        return '<div class="rec-card"><div class="rec-ico' + toneClass + '"><div class="capsule' + tone + '"></div></div>' +
+          '<div class="rec-info"><div class="rec-name-row"><span class="rec-name">' + escapeHtml(item.name) + '</span>' +
+          (scene ? '<span class="chip">' + escapeHtml(scene) + '</span>' : '') + '</div>' +
+          '<div class="rec-desc">' + desc + '</div></div></div>';
+      }).join('');
+      return '<div class="rec" id="slot-' + escapeHtml(slot.time) + '" data-time="' + escapeHtml(slot.time) + '">' +
+        '<div class="rec-time">' + escapeHtml(slot.time) + '</div>' +
+        '<div class="rec-track"><span class="rec-dot"></span></div>' +
+        '<div class="rec-cards">' + cards + '</div></div>';
+    }).join('');
+  }
+
+  function mvRefFooter() {
+    return '<div class="footer-card"><div class="check"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.4 8.4 6.6 11.4 12.6 4.8"/></svg></div>' +
+      '<div class="footer-text">按时用药，守护健康<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#FFC94D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15.2s-5.6-3.3-5.6-7.2A3.1 3.1 0 0 1 9 5.6a3.1 3.1 0 0 1 5.6 2.4c0 3.9-5.6 7.2-5.6 7.2Z"/></svg></div>' +
+      '<svg class="cat" viewBox="0 0 120 110" aria-hidden="true"><defs><linearGradient id="mvCatCream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF8"/><stop offset="1" stop-color="#F4E9D6"/></linearGradient>' +
+      '<linearGradient id="mvCatOrange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC98C"/><stop offset="1" stop-color="#F2A65C"/></linearGradient>' +
+      '<linearGradient id="mvCatBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF6E6"/><stop offset="1" stop-color="#F6DFC0"/></linearGradient></defs>' +
+      '<ellipse cx="68" cy="80" rx="42" ry="26" fill="url(#mvCatBody)"/><path d="M38 96c-8 0-14-4-14-9s6-8 14-8h60c8 0 14 3 14 8s-6 9-14 9H38Z" fill="#F3E3CB" opacity=".8"/>' +
+      '<path d="M104 84c8 2 12 8 11 14-3-5-8-8-14-9" fill="url(#mvCatOrange)"/><ellipse cx="42" cy="96" rx="11" ry="7" fill="#FFFDF8"/><ellipse cx="96" cy="96" rx="11" ry="7" fill="#FFFDF8"/>' +
+      '<path d="M39 96v4M45 96v4M93 96v4M99 96v4" stroke="#E4D2BA" stroke-width="1.4" stroke-linecap="round"/><path d="M40 36 34 12c-.5-2 2-3 3.5-1.5L52 24Z" fill="url(#mvCatOrange)"/>' +
+      '<path d="M80 36 86 12c.5-2-2-3-3.5-1.5L68 24Z" fill="url(#mvCatOrange)"/><path d="M42 31 39 17l10 9Z" fill="#FFD9C0"/><path d="M78 31 81 17 71 26Z" fill="#FFD9C0"/>' +
+      '<ellipse cx="60" cy="52" rx="30" ry="26" fill="url(#mvCatCream)"/><path d="M34 44c2-12 12-20 26-20s24 8 26 20c-10-6-16-10-26-10s-16 4-26 10Z" fill="url(#mvCatOrange)"/>' +
+      '<path d="M52 27c1 5 0 9-1 12M60 24c1 5 1 9 0 13M68 27c-1 5 0 9 1 12" stroke="#E09346" stroke-width="2" stroke-linecap="round" opacity=".7"/>' +
+      '<ellipse cx="41" cy="60" rx="5.5" ry="3.6" fill="#FFC4AE" opacity=".7"/><ellipse cx="79" cy="60" rx="5.5" ry="3.6" fill="#FFC4AE" opacity=".7"/>' +
+      '<path d="M43 52c3-4 8-4 11 0" fill="none" stroke="#5C4632" stroke-width="2.4" stroke-linecap="round"/><path d="M66 52c3-4 8-4 11 0" fill="none" stroke="#5C4632" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M57 57c1 2 2 3 3 3s2-1 3-3" fill="none" stroke="#B98A62" stroke-width="1.6" stroke-linecap="round"/><path d="M60 60v3" stroke="#B98A62" stroke-width="1.6" stroke-linecap="round"/>' +
+      '<path d="M56 63c0-1 8-1 8 0s-1 6-4 6-4-5-4-6Z" fill="#FF9FA6"/><path d="M60 63v6" stroke="#F07E88" stroke-width="1.2" stroke-linecap="round"/>' +
+      '<path d="M30 57h9M30 63h9M81 57h9M81 63h9" stroke="#E7D5BC" stroke-width="1.4" stroke-linecap="round"/></svg></div>';
   }
 
   function renderMiniappDaily(slots, signed) {
     const isToday = selectedDate === today();
-    const items = slots.flatMap(slot => slot.items);
-    const showPlan = new Set(items.map(item => item.treatmentId)).size > 1;
-    const agenda = slots.slice().sort((first, second) =>
-      dailySortRank(first, isToday) - dailySortRank(second, isToday) || first.time.localeCompare(second.time))
-      .map(slot => miniDoseCard(slot, isToday, showPlan)).join('');
+    const agenda = mvTimeline(slots);
+    const dateObj = new Date(selectedDate + 'T12:00:00');
+    const dateLabel = (dateObj.getMonth() + 1) + '月' + dateObj.getDate() + '日 ' + weekday.format(dateObj).replace('周', '');
     const empty = '<div class="empty mv-empty"><span class="med-empty-icon">' + icon('today') + '</span><h3>' +
       (isToday ? '今天暂无用药安排' : '当天没有用药安排') + '</h3>' +
       (isToday ? button('new-plan', '', '新建用药计划', 'text') : '') + '</div>';
-    const heading = isToday ? '今天'
-      : simpleDate(selectedDate) + ' · ' + weekday.format(new Date(selectedDate + 'T12:00:00'));
-    const top = miniHero(slots, isToday) + miniStats(slots, isToday) + miniCabinetAlert(api.get(pid)) + miniCalendar();
-    // 今日没有用药安排但有已签收待创建药品时，直接用「从签收药品创建」卡片代替空态
+    const top = miniNextReminder() + miniCalendar();
     if (isToday && !agenda && signed.count > 0) {
-      return '<div class="mv-home">' + top + renderQuickCreate(signed) + '</div>';
+      return '<div class="mv-home mv-ref-home">' + top + renderQuickCreate(signed) + mvRefFooter() + '</div>';
     }
-    return '<div class="mv-home">' + top +
-      '<section class="mv-agenda"><header class="mv-agenda-head"><h2>' + escapeHtml(heading) + '</h2></header>' +
-      (agenda || empty) + '</section>' + (isToday ? renderSigned(signed) : '') + '</div>';
+    return '<div class="mv-home mv-ref-home">' + top +
+      '<section class="mv-records-section"><div class="section-head"><div class="section-title">' +
+      (isToday ? '今日服药记录' : '当日服药记录') + '</div><div class="date-pill">' +
+      '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="11" rx="2.4"/><path d="M2 6.8h12M5.2 1.8v2.4M10.8 1.8v2.4"/></svg>' +
+      escapeHtml(dateLabel) + '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 4.2 6 7.8l3.4-3.6"/></svg></div></div>' +
+      (agenda ? '<div class="records">' + agenda + '</div>' : empty) + '</section>' + mvRefFooter() + '</div>';
   }
 
   function cabinetItems(patient) {
@@ -980,7 +972,7 @@
     const arriving = daySlots(date).findLast(slot => slot.time <= currentMinute &&
       (date !== previousDate || slot.time > localTime(previous)) && slot.items.some(item => !item.checked && item.remindersEnabled));
     render();
-    if (arriving) {
+    if (arriving && !v2Embed && !patientHome) {
       reminder.textContent = arriving.time + ' 用药提醒';
       if (!document.hidden) showReminder(arriving.time, date, true);
     }
@@ -1044,13 +1036,12 @@
     return names ? items.filter(item => names.includes(item.name)) : items;
   }
 
-  function showV2DoseSheet(time, date = today(), channel = '') {
+  function showV2ReminderSheet(time, date = today(), channel = '') {
     const fullSlot = daySlots(date).find(entry => entry.time === time);
     if (!fullSlot) return;
     const slot = channel ? {...fullSlot, items: filterV2ChannelItems(fullSlot.items, channel)} : fullSlot;
-    const pending = slot.items.filter(item => !item.checked);
-    if (!pending.length) {
-      toast('该时段已全部服用');
+    if (!slot.items.length) {
+      toast('该时段暂无用药提醒');
       return;
     }
     const plans = new Map(api.get(pid).plans.map(plan => [plan.id, plan]));
@@ -1060,28 +1051,25 @@
       const plan = plans.get(item.planId);
       const meal = plan?.meal || '';
       const image = item.image || plan?.image || '';
-      return '<article class="v2-dose-sheet-drug' + (item.checked ? ' is-taken' : '') + '">' +
+      const scene = channel || v2SceneCodeForDrug(item.name);
+      return '<article class="v2-dose-sheet-drug">' +
         '<span class="v2-dose-sheet-thumb">' + (image ? '<img src="' + escapeHtml(image) + '" alt="">' : '药盒') + '</span>' +
         '<span class="v2-dose-sheet-copy"><strong>' + escapeHtml(item.name) + '</strong>' +
         '<span class="v2-dose-sheet-meta"><em>每次 ' + escapeHtml(String(item.dose)) + ' ' + escapeHtml(item.unit) + '</em>' +
         (meal ? '<small>' + escapeHtml(meal) + '</small>' : '') + '</span></span>' +
         '<span class="v2-dose-sheet-side">' +
-        (channel ? '<span class="v2-dose-sheet-scene">场景码 ' + escapeHtml(channel) + '</span>' : '') +
-        (item.checked
-          ? '<span class="v2-dose-sheet-done">已服用</span>'
-          : '<button type="button" class="v2-dose-sheet-take" data-action="v2-take-single" data-id="' + escapeHtml(time) + '" data-plan="' + escapeHtml(item.planId) + '" data-date="' + escapeHtml(date) + '" data-channel="' + escapeHtml(channel) + '">服用</button>') +
+        (scene ? '<span class="v2-dose-sheet-scene">场景码 ' + escapeHtml(scene) + '</span>' : '') +
         '</span>' +
         '</article>';
     }).join('');
     openDialog('<section class="v2-dose-sheet" data-time="' + escapeHtml(time) + '" data-date="' + escapeHtml(date) + '">' +
       '<span class="v2-dose-sheet-handle" aria-hidden="true"></span>' +
       '<header class="v2-dose-sheet-head"><div>' +
-      '<h2 id="dialog-title" tabindex="-1"><span class="v2-dose-sheet-moon" aria-hidden="true"></span>' + periodLabel + ' ' + escapeHtml(time) + ' 用药</h2>' +
-      '<p>请服用以下 ' + pending.length + ' 种药物</p></div>' +
+      '<h2 id="dialog-title" tabindex="-1"><span class="v2-dose-sheet-moon" aria-hidden="true"></span>' + periodLabel + ' ' + escapeHtml(time) + ' 用药提醒</h2>' +
+      '<p>共 ' + slot.items.length + ' 种药物 · 请按医嘱服用</p></div>' +
       '<button type="button" class="v2-dose-sheet-close" data-action="dismiss" aria-label="关闭">' + icon('close') + '</button></header>' +
       '<div class="v2-dose-sheet-list">' + drugs + '</div>' +
-      '<button type="button" class="v2-dose-sheet-submit" data-action="v2-take-slot-all" data-id="' + escapeHtml(time) + '" data-date="' + escapeHtml(date) + '" data-channel="' + escapeHtml(channel) + '">' +
-      '<span aria-hidden="true">✓</span>一键全部已服</button>' +
+      '<p class="v2-dose-sheet-note">本提醒按用药计划时间推送，具体用量请遵医嘱。</p>' +
       '</section>', 'v2-reminder');
   }
 
@@ -1964,35 +1952,17 @@
           toast('已记录为' + outcomeName(outcome));
           return;
         }
-        case 'v2-take-single': {
+        case 'open-v2-reminder-sheet': {
           const date = control.dataset.date || selectedDate;
-          const channel = control.dataset.channel || '';
-          const planId = control.dataset.plan || '';
-          if (!planId) return;
-          api.check(pid, planId, date, id, 'taken');
-          render();
-          const slot = daySlots(date).find(group => group.time === id);
-          const remaining = slot ? filterV2ChannelItems(slot.items, channel).filter(item => !item.checked) : [];
-          if (!remaining.length) {
-            dialog.close();
-            toast('已记录为已服用');
-            return;
-          }
-          showV2DoseSheet(id, date, channel);
-          toast('已记录为已服用');
+          showV2ReminderSheet(id, date, '');
           return;
         }
-        case 'v2-take-slot-all': {
-          const date = control.dataset.date || selectedDate;
-          const channel = control.dataset.channel || '';
-          const slot = daySlots(date).find(group => group.time === id);
-          if (!slot) return;
-          const pendingItems = filterV2ChannelItems(slot.items, channel).filter(item => !item.checked);
-          if (!pendingItems.length) { dialog.close(); return; }
-          const recorded = api.checkGroup(pid, date, id, pendingItems.map(item => item.planId));
-          dialog.close();
-          render();
-          if (recorded.length) toast('已记录 ' + recorded.length + ' 种药为已服用');
+        case 'v2-open-plan-tab': {
+          if (v2Embed) {
+            window.parent.postMessage({type: 'patient-miniapp:v2-open-plan-tab'}, location.protocol === 'file:' ? '*' : location.origin);
+          } else {
+            switchView('plans');
+          }
           return;
         }
         case 'take-group': {
@@ -2504,26 +2474,18 @@
         });
         plans = demoSpecs.map(spec => (treatment.plans || []).find(plan => plan.name === spec.name));
       }
-      const checksKey = 'zmn.prototype.medication.v2DailyDemo.checks.' + date;
-      if (!window.localStorage.getItem(checksKey)) {
-        plans.filter(Boolean).forEach(plan => {
-          if (Array.isArray(plan.times) && plan.times.includes('08:00')) api.check(pid, plan.id, date, '08:00', 'taken');
-          if (Array.isArray(plan.times) && plan.times.includes('12:30')) api.check(pid, plan.id, date, '12:30', 'taken');
-        });
-        window.localStorage.setItem(checksKey, '1');
-      }
       window.localStorage.setItem('zmn.prototype.medication.v2DailyDemo.v1', '1');
     } catch (error) {
       console.warn('v2 daily demo seed skipped', error);
     }
   }
   window.addEventListener('message', event => {
-    if (!v2Embed || event.data?.type !== 'v2-open-dose-sheet') return;
+    if (!v2Embed || event.data?.type !== 'v2-open-reminder-sheet') return;
     const time = String(event.data.time || '');
     if (!/^\d{2}:\d{2}$/.test(time)) return;
     selectedDate = today();
     render(true);
-    showV2DoseSheet(time, selectedDate, String(event.data.channel || ''));
+    showV2ReminderSheet(time, selectedDate, String(event.data.channel || ''));
   });
   ensureV2DailyDemoData();
   render();
